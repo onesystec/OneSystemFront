@@ -18,6 +18,8 @@ export const es = {
   "config.teamHint": "Usuarios, roles y qué aplicaciones ve cada uno",
   "config.apiKeysHint": "Claves para integrar OneTrack con otros sistemas",
   "auth.badCredentials": "Email o contraseña incorrectos",
+  "auth.serverUnreachable": "No se pudo conectar con el servidor. Revisa la conexión e inténtalo de nuevo.",
+  "auth.serverError": "El servidor no respondió correctamente. Inténtalo de nuevo en unos minutos.",
   "auth.registerFailed": "No se pudo crear la cuenta",
   "login.title": "Iniciar sesión",
   "login.subtitle": "Ingresá con tu cuenta de empresa",

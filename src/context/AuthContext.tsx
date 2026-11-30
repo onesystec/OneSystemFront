@@ -53,6 +53,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * What a failed sign-in tells the person. Only the server's "no" to the e-mail and password says they are wrong: a request that never
+ * reached the server (no connection, or the server refused this address) says the server could not be reached, and a server error
+ * says so, instead of blaming a password that may be right. "Too many attempts" keeps the server's own message (how long to wait).
+ */
+function loginErrorMessage(err: unknown): string {
+  if (!(err instanceof ApiError)) return translate(rememberedLanguage(), "auth.serverUnreachable");
+  if (err.status === 429 || err.status === 503) return err.message;
+  if (err.status === 0) return translate(rememberedLanguage(), "auth.serverUnreachable");
+  if (err.status >= 500) return translate(rememberedLanguage(), "auth.serverError");
+  return translate(rememberedLanguage(), "auth.badCredentials");
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(() => getToken() !== null);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
@@ -93,7 +106,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** The message a failed step shows: the server's own words for a wrong code or a limit, a generic one otherwise. */
   const failure = useCallback((err: unknown, fallback: Parameters<typeof translate>[1]) => {
-    setError(err instanceof ApiError && err.status !== 401 && err.message ? err.message : translate(language(), fallback));
+    if (!(err instanceof ApiError)) return setError(translate(language(), "auth.serverUnreachable"));
+    setError(err.status !== 401 && err.message ? err.message : translate(language(), fallback));
   }, []);
 
   const begin = useCallback((tokens: { token: string; refreshToken?: string }) => {
@@ -115,8 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         begin(answer);
         return { kind: "done" };
       } catch (err) {
-        // A wrong password says so; a "too many attempts" says that (and for how long to wait is in the server's message).
-        setError(err instanceof ApiError && (err.status === 429 || err.status === 503) ? err.message : translate(language(), "auth.badCredentials"));
+        setError(loginErrorMessage(err));
         return { kind: "failed" };
       } finally {
         setLoading(false);

@@ -17,6 +17,8 @@ export const it: Record<MessageKey, string> = {
   "config.teamHint": "Utenti, ruoli e quali applicazioni vede ciascuno",
   "config.apiKeysHint": "Chiavi per integrare OneTrack con altri sistemi",
   "auth.badCredentials": "E-mail o password errati",
+  "auth.serverUnreachable": "Impossibile contattare il server. Controlla la connessione e riprova.",
+  "auth.serverError": "Il server non ha risposto correttamente. Riprova tra qualche minuto.",
   "auth.registerFailed": "Impossibile creare l'account",
   "login.title": "Accedi",
   "login.subtitle": "Accedi con l'account della tua azienda",
