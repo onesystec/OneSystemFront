@@ -74,7 +74,7 @@ function HistoryView({
   // Every hook runs before the early return below: otherwise the first render after the fleet finishes loading would call more hooks
   // than the one before it, and React would stop the page.
   const [mapFull, toggleMapFull] = useInAppFullscreen();
-  useMapBackdrop();
+  useMapBackdrop("card");
   const summary = useMemo(() => routeSummary(history), [history]);
 
   if (fleetLoading) {

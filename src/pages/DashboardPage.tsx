@@ -20,7 +20,7 @@ type MapSource = "all" | "gamonal" | "own";
 
 export function DashboardPage() {
   const t = useT();
-  useMapBackdrop();
+  useMapBackdrop("fullBleed");
   const { currentUser } = useAuth();
   const [source, setSource] = useState<MapSource>("all");
   const { filteredVehicles: allVehicles, devices, positions, loading, error, sharedVehicles, selectedArea, setSelectedArea, settings } = useFleet();
@@ -103,7 +103,7 @@ export function DashboardPage() {
 
   return (
     // `isolate`: everything over the map (search, filters, panels) stays beneath the app's own bars and the bell's list.
-    <div className={mapFull ? "fixed inset-0 z-[60] isolate flex overflow-hidden app-wallpaper" : "relative isolate flex h-full overflow-hidden"}>
+    <div className={mapFull ? "fixed inset-0 z-[60] isolate flex overflow-hidden app-wallpaper [--map-inset:0px] [--map-inset-bottom:0px]" : "relative isolate flex h-full overflow-hidden"}>
       <div className="relative flex-1">
         <MapView
           vehicles={shownVehicles}

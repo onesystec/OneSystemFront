@@ -89,7 +89,7 @@ export function VehicleList({
     // Covers the map without catching its touches; the search sits top-left and the list opens under it: on a phone it takes all
     // the room down to the bottom of the map, on a big screen it stays a panel the width of the search.
     <div ref={box} className="pointer-events-none absolute inset-0 z-30">
-      <div className="absolute top-2 right-2 left-2 flex max-w-md items-start gap-2">
+      <div className="absolute top-[calc(var(--map-inset,0px)+0.5rem)] right-2 left-2 flex max-w-md items-start gap-2">
       <div className="pointer-events-auto relative min-w-0 flex-1">
         <div className="flex items-center gap-1 rounded-2xl border border-white bg-white shadow-lg shadow-slate-300/40 dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40">
           <Search className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
@@ -138,7 +138,7 @@ export function VehicleList({
       </div>
 
     {open && (
-      <div className="styled-scrollbar pointer-events-auto absolute top-[58px] right-2 bottom-2 left-2 overflow-y-auto rounded-2xl sm:right-auto sm:bottom-auto sm:max-h-[min(60vh,28rem)] sm:w-[398px] border border-white bg-white shadow-xl shadow-slate-300/40 dark:border-white/10 dark:bg-[#0d1220] dark:shadow-black/50">
+      <div className="styled-scrollbar pointer-events-auto absolute top-[calc(var(--map-inset,0px)+58px)] right-2 bottom-[calc(var(--map-inset-bottom,0px)+0.5rem)] left-2 overflow-y-auto rounded-2xl sm:right-auto sm:bottom-auto sm:max-h-[min(60vh,28rem)] sm:w-[398px] border border-white bg-white shadow-xl shadow-slate-300/40 dark:border-white/10 dark:bg-[#0d1220] dark:shadow-black/50">
         {filteredVehicles.length === 0 && filteredShared.length === 0 && (
           <p className="p-4 text-sm text-slate-500 dark:text-slate-400">
             {vehicles.length === 0 && sharedVehicles.length === 0 ? t("vehicles.noneYet") : t("vehicles.noMatch")}

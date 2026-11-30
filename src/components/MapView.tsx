@@ -398,7 +398,7 @@ export function MapView({
         </Map>
         <MapVignette />
         {/* Left, midway: the top left is the vehicle search, the top right the filters, the right side the vehicle's panel. */}
-        <MapHud className="top-1/2 left-2.5 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        <MapHud className="top-[calc(50%+(var(--map-inset,0px)-var(--map-inset-bottom,0px))/2)] left-2.5 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
       </MapsProvider>
     </div>
   );

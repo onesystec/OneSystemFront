@@ -7,7 +7,7 @@ import {
   PanelLeftClose,
   Sun,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -17,7 +17,7 @@ import { allowedNav, canOpen, NAV_GROUP_LABEL, navItemForPath } from "../../lib/
 import { AlertsPanel } from "../AlertsPanel";
 import { OneSystecMark } from "../OneSystecMark";
 import { SpaceBackdrop } from "./SpaceBackdrop";
-import { MapBackdropContext } from "./mapBackdrop";
+import { MapBackdropContext, type MapMode } from "./mapBackdrop";
 import { BottomNav } from "./BottomNav";
 import { SUPPORT_EMAIL } from "./LoginCard";
 
@@ -33,8 +33,26 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const { alerts } = useFleet();
   const [navOpen, setNavOpen] = useState(prefersOpenByDefault);
-  // Set by the pages that fill the screen with a map (see useMapBackdrop).
-  const [overMap, setOverMap] = useState(false);
+  // Set by the pages that show a map (see useMapBackdrop).
+  const [mapMode, setMapMode] = useState<MapMode | null>(null);
+  const onMap = mapMode === "fullBleed";
+  // Over a full-screen map the top bar floats on it: the page's own things over the map start below it.
+  // So does the phone's bottom bar: the map runs down under it.
+  const header = useRef<HTMLElement>(null);
+  const bottomBar = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [bottomBarHeight, setBottomBarHeight] = useState(0);
+  useEffect(() => {
+    const top = header.current;
+    const bottom = bottomBar.current;
+    const observer = new ResizeObserver(() => {
+      setHeaderHeight(top?.offsetHeight ?? 0);
+      setBottomBarHeight(bottom?.offsetHeight ?? 0);
+    });
+    if (top) observer.observe(top);
+    if (bottom) observer.observe(bottom);
+    return () => observer.disconnect();
+  }, []);
 
   // A section this account doesn't include isn't just hidden from the menu: typing its address leads back to
   // the first one that is allowed (the server refuses the data anyway).
@@ -57,7 +75,7 @@ export function AppLayout() {
   return (
     <div className="app-shell app-wallpaper relative flex h-screen overflow-hidden">
       {/* The living backdrop (space with the Earth turning, by night or by day); behind a full-screen map, only the starry sky. */}
-      <SpaceBackdrop layout={overMap ? "map" : "app"} theme={theme} />
+      <SpaceBackdrop layout={mapMode ? "map" : "app"} theme={theme} />
       <aside
         // The side menu is for tablets and up: on a phone the bottom bar and the start take its place. On a tablet it is a slim rail of
         // icons; on a laptop it is the full menu, which can be folded away. In the light theme it is frosted glass over the wallpaper.
@@ -143,8 +161,22 @@ export function AppLayout() {
         </div>
       </aside>
 
-      <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 lg:pt-5">
+      <div
+        className="relative z-[1] flex min-w-0 flex-1 flex-col"
+        style={
+          {
+            "--map-inset": onMap ? `${headerHeight}px` : "0px",
+            "--map-inset-bottom": onMap ? `${bottomBarHeight}px` : "0px",
+          } as CSSProperties
+        }
+      >
+        <header
+          ref={header}
+          // Over a full-screen map: lifted out of the flow so the map runs up under it, its buttons floating on the map.
+          className={`flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 lg:pt-5 ${
+            onMap ? "pointer-events-none absolute inset-x-0 top-0 z-[2] [&>*]:pointer-events-auto" : ""
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <img src="/logos/onetrack-icon.png" alt="OneTrack" className="h-8 w-8 shrink-0 rounded-xl object-cover md:hidden" />
             {!navOpen && (
@@ -169,10 +201,10 @@ export function AppLayout() {
                 <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{currentUser?.orgName || "..."}</p>
               </div>
             </div>
-            {/* Right on the space backdrop (dark in both themes), so light text. */}
-            <div className="min-w-0 md:hidden">
-              <p className="truncate text-sm font-semibold text-white">{name || "..."}</p>
-              <OneSystecMark className="flex text-slate-300! [&_.font-semibold]:text-slate-100!" />
+            {/* Right on the space backdrop (dark in both themes), so light text; over a map, on a glass pill in the theme's colours. */}
+            <div className={`min-w-0 md:hidden ${onMap ? "glass rounded-2xl px-3 py-1" : ""}`}>
+              <p className={`truncate text-sm font-semibold ${onMap ? "text-slate-900 dark:text-white" : "text-white"}`}>{name || "..."}</p>
+              <OneSystecMark className={onMap ? "flex" : "flex text-slate-300! [&_.font-semibold]:text-slate-100!"} />
             </div>
           </div>
 
@@ -201,11 +233,11 @@ export function AppLayout() {
 
         {/* Each page scrolls here (pages that manage their own scrolling, like the map or Ajustes, simply fill this box). */}
         <main className="styled-scrollbar min-h-0 flex-1 overflow-y-auto">
-          <MapBackdropContext.Provider value={setOverMap}>
+          <MapBackdropContext.Provider value={setMapMode}>
             <Outlet />
           </MapBackdropContext.Provider>
         </main>
-        <BottomNav />
+        <BottomNav floating={onMap} navRef={bottomBar} />
       </div>
     </div>
   );

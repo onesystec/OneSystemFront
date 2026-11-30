@@ -523,3 +523,9 @@ html.dark :is(.glass-bubble, .nav-pill-active)::after {
     linear-gradient(to bottom, rgba(5, 7, 15, 0.7) 0%, rgba(5, 7, 15, 0) 18%),
     radial-gradient(ellipse 120% 95% at 50% 55%, transparent 52%, rgba(0, 0, 0, 0.55) 100%);
 }
+
+/* Over the Mappa on a phone the bottom bar floats on the map: Google's logo and its map-data credits (which must stay in sight)
+   move up above the bar with everything else. Elsewhere --map-inset-bottom is 0 and they stay at the map's edge. */
+.gm-style > div > div[style*="bottom: 0px"] {
+  bottom: var(--map-inset-bottom, 0px) !important;
+}

@@ -73,7 +73,7 @@ export function MapFiltersPanel({
   return (
     <aside
       aria-hidden={!open}
-      className={`absolute inset-0 z-30 flex flex-col bg-white transition-[transform,visibility] duration-200 sm:left-auto sm:w-80 sm:border-l sm:border-violet-100 sm:shadow-2xl dark:bg-[#0d1220] dark:sm:border-white/5 ${
+      className={`absolute inset-x-0 top-[var(--map-inset,0px)] bottom-[var(--map-inset-bottom,0px)] z-30 flex flex-col bg-white transition-[transform,visibility] duration-200 sm:left-auto sm:w-80 sm:border-l sm:border-violet-100 sm:shadow-2xl dark:bg-[#0d1220] dark:sm:border-white/5 ${
         open ? "translate-x-0" : "invisible translate-x-full"
       }`}
     >
