@@ -6,6 +6,7 @@ import { RangeCalendar, addDays, type Day } from "../components/history/RangeCal
 import { PlaybackBar } from "../components/history/PlaybackBar";
 import { routeSummary } from "../lib/routeSummary";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
+import { useHideHubBar } from "../components/SectionHub";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
 import { VehicleChooser } from "../components/VehicleChooser";
@@ -75,6 +76,8 @@ function HistoryView({
   // than the one before it, and React would stop the page.
   const [mapFull, toggleMapFull] = useInAppFullscreen();
   useMapBackdrop("card");
+  // The route has its own "Veicoli" button at the top: the hub's back bar above it would only repeat it.
+  useHideHubBar();
   const summary = useMemo(() => routeSummary(history), [history]);
 
   if (fleetLoading) {
