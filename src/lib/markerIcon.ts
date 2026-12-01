@@ -96,6 +96,23 @@ export function getPlaybackIcon(angle: number, moving: boolean, overLimit: boole
   return pinIcon(pinUrl(overLimit ? "trackOver" : "track", "arrow", moving, Math.round(angle / 5) * 5, false, 1), 0.95);
 }
 
+/** A toll station of a route as a small 3D pin: amber where the toll was entered, indigo where it was left, with the toll's number. */
+export function getTollIcon(kind: "entry" | "exit", toll: number): google.maps.Icon | undefined {
+  if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;
+  const [light, base, shade] = kind === "entry" ? ["#fcd34d", "#d97706", "#78350f"] : ["#a5b4fc", "#4f46e5", "#1e1b4b"];
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="60" viewBox="0 0 48 60">' +
+    `<defs><radialGradient id="b" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${base}"/><stop offset="1" stop-color="${shade}"/></radialGradient>` +
+    '<filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>' +
+    '<ellipse cx="24" cy="55.5" rx="9" ry="2.8" fill="#0f172a" opacity="0.35" filter="url(#f)"/>' +
+    `<path d="M18.5 37 L24 55 L29.5 37 Z" fill="${shade}"/>` +
+    '<circle cx="24" cy="24" r="16" fill="url(#b)" stroke="#fff" stroke-width="2.6"/>' +
+    '<ellipse cx="19.5" cy="15.5" rx="8" ry="4.5" fill="#fff" opacity="0.38"/>' +
+    `<text x="24" y="30" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${toll > 9 ? 14 : 18}" font-weight="700" fill="#fff">${toll}</text>` +
+    "</svg>";
+  return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
+}
+
 /** Where the route starts (green, with a dot) and ends (dark, with a chequered flag), as small 3D pins. */
 export function getRouteEndIcon(kind: "start" | "end"): google.maps.Icon | undefined {
   if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;

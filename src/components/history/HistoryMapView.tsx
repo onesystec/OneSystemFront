@@ -19,7 +19,8 @@ import {
   zoomForSpeed,
 } from "../../lib/driveCamera";
 import { animateCamera, fitBoundsKeepingView, MAP_ID, prefersThreeD, PRO_TILT } from "../../lib/mapConfig";
-import { getPlaybackIcon, getRouteEndIcon } from "../../lib/markerIcon";
+import { getPlaybackIcon, getRouteEndIcon, getTollIcon } from "../../lib/markerIcon";
+import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments } from "../../lib/speedTimeline";
 import type { Position } from "../../lib/types";
 import { formatDateTime } from "../../lib/time";
@@ -32,6 +33,8 @@ interface HistoryMapViewProps {
   speedLimit: number;
   /** Harsh events and speeding to mark as pins on the route. */
   incidents?: Incident[];
+  /** The toll stations the route went through (only those, not every station on the map). */
+  tolls?: TollPass[];
   /** The page's own full screen (see useInAppFullscreen): whether the map covers the screen, and the button that toggles it. */
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -214,6 +217,7 @@ export function HistoryMapView({
   currentIndex,
   speedLimit,
   incidents = [],
+  tolls = [],
   onIncidentSelect,
   fullscreen = false,
   onToggleFullscreen,
@@ -300,6 +304,16 @@ export function HistoryMapView({
               />
             </>
           )}
+
+          {tolls.map((toll, i) => (
+            <Marker
+              key={`toll-${i}`}
+              position={{ lat: toll.lat, lng: toll.lng }}
+              icon={getTollIcon(toll.kind, toll.toll)}
+              title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}`}
+              zIndex={6}
+            />
+          ))}
 
           {incidents.map((incident, i) => (
             <Marker

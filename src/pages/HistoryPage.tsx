@@ -7,6 +7,7 @@ import { PlaybackBar } from "../components/history/PlaybackBar";
 import { routeSummary } from "../lib/routeSummary";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
+import { useTollPasses } from "../hooks/useTollPasses";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
 import { VehicleChooser } from "../components/VehicleChooser";
@@ -79,6 +80,16 @@ function HistoryView({
   // The route has its own "Veicoli" button at the top: the hub's back bar above it would only repeat it.
   useHideHubBar();
   const summary = useMemo(() => routeSummary(history), [history]);
+  // The stations the route went through, and them grouped into tolls (an entry and its exit; the last one has no exit when the route ends on the motorway).
+  const tollPasses = useTollPasses(history);
+  const tollTrips = useMemo(() => {
+    const trips: Array<{ toll: number; entry: (typeof tollPasses)[number]; exit: (typeof tollPasses)[number] | null }> = [];
+    for (const p of tollPasses) {
+      if (p.kind === "entry") trips.push({ toll: p.toll, entry: p, exit: null });
+      else trips[trips.length - 1]!.exit = p;
+    }
+    return trips;
+  }, [tollPasses]);
 
   if (fleetLoading) {
     return (
@@ -144,6 +155,7 @@ function HistoryView({
               currentPosition={currentPosition}
               currentIndex={currentIndex}
               speedLimit={speedLimit}
+              tolls={tollPasses}
               fullscreen={mapFull}
               onToggleFullscreen={toggleMapFull}
             />
@@ -170,6 +182,28 @@ function HistoryView({
                   <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
                     {t("history.speedSummary", { max: summary.maxSpeed, avg: summary.avgSpeed })} <span className="font-normal text-slate-400">km/h</span>
                   </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.tolls")}</p>
+                  {tollPasses.length === 0 ? (
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.tollsNone")}</p>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
+                        {Math.floor(tollPasses.length / 2)}
+                        <span className="font-normal text-slate-400"> · {t("history.tollStations", { n: tollPasses.length })}</span>
+                      </p>
+                      <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                        {tollTrips.map((trip) => (
+                          <li key={trip.toll}>
+                            <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
+                            {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
+                    </>
+                  )}
                 </div>
               </section>
             )}
