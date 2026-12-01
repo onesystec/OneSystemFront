@@ -86,10 +86,10 @@ function HistoryView({
   const time = (iso: string) => formatTime(iso, locale);
   const dayTime = (iso: string) => formatDateTime(iso, locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-  // The route fills the screen: a slim header, then the map taking all the room that is left and the controls beside it (laptop) or
-  // right under it (phone), where the page scrolls to the rest. No panels, titles or margins around the map.
+  // The route fills the screen: a slim header, then the map taking all the room that is left and the controls under it: on a tablet or
+  // larger in a row along the bottom (summary and playback on the left, speed on the right), on a phone stacked, where the page scrolls. No panels, titles or margins around the map.
   return (
-    <div className="flex h-full flex-col overflow-y-auto lg:overflow-hidden">
+    <div className="flex h-full flex-col overflow-y-auto">
       {/* The vehicle is already chosen: no list of fleets or plates here, just which one it is and a way back to choose another. */}
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 sm:px-4 lg:px-5">
         <button
@@ -128,12 +128,12 @@ function HistoryView({
       {/* While another route loads, the previous one stays on screen, dimmed: unmounting the map would create a new one
           (a new, billed load) for every change of vehicle or period. */}
       {vehicle && history.length >= 2 && (
-        <div className={`flex min-h-0 flex-1 flex-col gap-3 p-3 transition-opacity sm:p-4 lg:flex-row lg:p-5 ${historyLoading ? "pointer-events-none opacity-50" : ""}`}>
+        <div className={`flex min-h-0 flex-1 flex-col gap-3 p-3 transition-opacity sm:p-4 lg:p-5 ${historyLoading ? "pointer-events-none opacity-50" : ""}`}>
           <div
             className={
               mapFull
                 ? "app-wallpaper fixed inset-0 z-[60] overflow-hidden"
-                : "h-[56vh] min-h-72 shrink-0 overflow-hidden rounded-3xl shadow-lg shadow-slate-300/40 lg:h-auto lg:min-h-0 lg:flex-1 dark:shadow-black/40"
+                : "h-[56vh] min-h-72 shrink-0 overflow-hidden rounded-3xl shadow-lg shadow-slate-300/40 md:h-auto md:min-h-64 md:flex-1 dark:shadow-black/40"
             }
           >
             <HistoryMapView
@@ -146,7 +146,8 @@ function HistoryView({
             />
           </div>
 
-          <aside className="flex shrink-0 flex-col gap-3 lg:w-[23rem] lg:overflow-y-auto xl:w-[26rem]">
+          <aside className="flex shrink-0 flex-col gap-3 md:grid md:grid-cols-2 md:items-stretch">
+            <div className="flex flex-col gap-3">
             {summary && (
               <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
                 <div>
@@ -186,6 +187,7 @@ function HistoryView({
                 currentTs={currentPosition?.ts ?? null}
               />
             </section>
+            </div>
 
             <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
               <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
