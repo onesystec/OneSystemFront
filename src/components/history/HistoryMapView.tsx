@@ -309,8 +309,8 @@ export function HistoryMapView({
             <Marker
               key={`toll-${i}`}
               position={{ lat: toll.lat, lng: toll.lng }}
-              icon={getTollIcon(toll.kind, toll.toll)}
-              title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}`}
+              icon={getTollIcon(toll.kind, toll.toll, toll.doubtful)}
+              title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}${toll.doubtful ? ` (${t("history.tollDoubtShort")})` : ""}`}
               zIndex={6}
             />
           ))}

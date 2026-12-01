@@ -90,6 +90,9 @@ function HistoryView({
     }
     return trips;
   }, [tollPasses]);
+  // A toll counts when it has both its entry and its exit and they are not the same station.
+  const tollsPaid = tollTrips.filter((trip) => trip.exit && !trip.entry.doubtful).length;
+  const tollsDoubtful = tollTrips.filter((trip) => trip.entry.doubtful).length;
 
   if (fleetLoading) {
     return (
@@ -190,14 +193,29 @@ function HistoryView({
                   ) : (
                     <>
                       <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
-                        {Math.floor(tollPasses.length / 2)}
+                        {tollsPaid}
                         <span className="font-normal text-slate-400"> · {t("history.tollStations", { n: tollPasses.length })}</span>
+                        {tollsDoubtful > 0 && <span className="font-normal text-slate-400"> · {t("history.tollDoubts", { n: tollsDoubtful })}</span>}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-amber-500" />E · {t("history.tollEntry")}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-indigo-600" />U · {t("history.tollExit")}
+                        </span>
+                        {tollsDoubtful > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-slate-400" />? · {t("history.tollDoubtLegend")}
+                          </span>
+                        )}
                       </p>
                       <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
                         {tollTrips.map((trip) => (
-                          <li key={trip.toll}>
+                          <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
                             <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
                             {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
+                            {trip.entry.doubtful && ` (${t("history.tollDoubtShort")})`}
                           </li>
                         ))}
                       </ul>

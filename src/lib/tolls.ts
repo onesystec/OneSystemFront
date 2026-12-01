@@ -11,6 +11,11 @@ export interface TollPass {
   kind: "entry" | "exit";
   /** Which toll it belongs to: an entry and its exit share the number (1, 1, 2, 2…). */
   toll: number;
+  /**
+   * The entry and the exit of this toll are the same station: not a trip anyone pays for, but most likely a station crossed twice
+   * (or one missed in between, which turns every later entry into an exit). It is shown, but not counted.
+   */
+  doubtful: boolean;
 }
 
 /** How close the route must pass to a station (m): the lanes sit on the carriageway, but a report is every few seconds. */
@@ -62,6 +67,7 @@ export function findTollPasses(positions: readonly Position[], stations: Readonl
   hits.sort((x, y) => x.at - y.at);
   return hits.map((h, k) => {
     const [lat, lng, name] = stations[h.station]!;
-    return { name, lat, lng, ts: h.ts, kind: k % 2 === 0 ? "entry" : "exit", toll: Math.floor(k / 2) + 1 };
+    const mate = hits[k % 2 === 0 ? k + 1 : k - 1];
+    return { name, lat, lng, ts: h.ts, kind: k % 2 === 0 ? "entry" : "exit", toll: Math.floor(k / 2) + 1, doubtful: mate?.station === h.station };
   });
 }
