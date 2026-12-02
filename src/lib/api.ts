@@ -3,6 +3,7 @@ import { isNativeApp } from "./appFlavor";
 import { getRefreshToken, getToken } from "./auth";
 import { endSession, getFreshToken, renewSession } from "./session";
 import { MODULE_KEYS, MODULE_TEMPLATES, type ModuleKey } from "./modules";
+import type { TollPassageRecord } from "./tolls";
 import type {
   AlertPreferences,
   ApiKey,
@@ -439,6 +440,13 @@ function dateRangeQueryString({ from, to, limit, maxPoints }: DateRangeQuery): s
 
 export function getPositionHistory(vehicleId: string, range: DateRangeQuery = {}): Promise<Position[]> {
   return request(`/vehicles/${vehicleId}/positions${dateRangeQueryString(range)}`);
+}
+
+/** The toll stations a vehicle went through between two moments, as the server detected them (needs the client's Peajes section). */
+export function getVehicleTollPassages(vehicleId: string, range: { from: Date; to?: Date }): Promise<TollPassageRecord[]> {
+  const params = new URLSearchParams({ vehicleId, from: range.from.toISOString(), limit: "500" });
+  if (range.to) params.set("to", range.to.toISOString());
+  return request(`/tolls/passages?${params}`);
 }
 
 export function getDeviceEvents(vehicleId: string, range: DateRangeQuery = {}): Promise<DeviceEvent[]> {

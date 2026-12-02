@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
-import { findTollPasses, type TollPass } from "../lib/tolls";
-import type { Position } from "../lib/types";
+import { getVehicleTollPassages } from "../lib/api";
+import { pairTollPasses, type TollPass } from "../lib/tolls";
 
-/** The toll stations a route went through (see findTollPasses). The station list loads on its own the first time a route is shown. */
-export function useTollPasses(positions: readonly Position[]): TollPass[] {
+/**
+ * The toll stations a vehicle went through in a period (the server detects them as the reports come in), as entries and exits. Only
+ * asked for when the client has the Peajes section: with `enabled` false nothing is requested and the list stays empty.
+ */
+export function useTollPasses(vehicleId: string | null, from: Date | null, to: Date | null, enabled: boolean): TollPass[] {
   const [passes, setPasses] = useState<TollPass[]>([]);
 
   useEffect(() => {
-    if (positions.length < 2) {
+    if (!enabled || !vehicleId || !from) {
       setPasses([]);
       return;
     }
     let cancelled = false;
-    import("../lib/tollStations")
-      .then(({ TOLL_STATIONS }) => {
-        if (!cancelled) setPasses(findTollPasses(positions, TOLL_STATIONS));
+    getVehicleTollPassages(vehicleId, { from, ...(to ? { to } : {}) })
+      .then((rows) => {
+        if (!cancelled) setPasses(pairTollPasses(rows));
       })
       .catch(() => {
         if (!cancelled) setPasses([]);
@@ -22,7 +25,7 @@ export function useTollPasses(positions: readonly Position[]): TollPass[] {
     return () => {
       cancelled = true;
     };
-  }, [positions]);
+  }, [vehicleId, from, to, enabled]);
 
   return passes;
 }

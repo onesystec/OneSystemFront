@@ -11,6 +11,7 @@ import { useTollPasses } from "../hooks/useTollPasses";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
 import { VehicleChooser } from "../components/VehicleChooser";
+import { useAuth } from "../context/AuthContext";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
 import { usePositionHistory } from "../hooks/usePositionHistory";
@@ -81,7 +82,10 @@ function HistoryView({
   useHideHubBar();
   const summary = useMemo(() => routeSummary(history), [history]);
   // The stations the route went through, and them grouped into tolls (an entry and its exit; the last one has no exit when the route ends on the motorway).
-  const tollPasses = useTollPasses(history);
+  // Tolls are a section of their own (Peajes): the server only answers clients that have it, and the others see no tolls row at all.
+  const { currentUser } = useAuth();
+  const canSeeTolls = currentUser?.modules.includes("peajes" as never) ?? false;
+  const tollPasses = useTollPasses(selectedVehicleId, from, to, canSeeTolls);
   const tollTrips = useMemo(() => {
     const trips: Array<{ toll: number; entry: (typeof tollPasses)[number]; exit: (typeof tollPasses)[number] | null }> = [];
     for (const p of tollPasses) {
@@ -186,43 +190,45 @@ function HistoryView({
                     {t("history.speedSummary", { max: summary.maxSpeed, avg: summary.avgSpeed })} <span className="font-normal text-slate-400">km/h</span>
                   </p>
                 </div>
-                <div className="col-span-2">
-                  <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.tolls")}</p>
-                  {tollPasses.length === 0 ? (
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.tollsNone")}</p>
-                  ) : (
-                    <>
-                      <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
-                        {tollsPaid}
-                        <span className="font-normal text-slate-400"> · {t("history.tollStations", { n: tollPasses.length })}</span>
-                        {tollsDoubtful > 0 && <span className="font-normal text-slate-400"> · {t("history.tollDoubts", { n: tollsDoubtful })}</span>}
-                      </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="inline-flex items-center gap-1">
-                          <span className="h-2 w-2 rounded-full bg-amber-500" />E · {t("history.tollEntry")}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="h-2 w-2 rounded-full bg-indigo-600" />U · {t("history.tollExit")}
-                        </span>
-                        {tollsDoubtful > 0 && (
+                {canSeeTolls && (
+                  <div className="col-span-2">
+                    <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.tolls")}</p>
+                    {tollPasses.length === 0 ? (
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.tollsNone")}</p>
+                    ) : (
+                      <>
+                        <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
+                          {tollsPaid}
+                          <span className="font-normal text-slate-400"> · {t("history.tollStations", { n: tollPasses.length })}</span>
+                          {tollsDoubtful > 0 && <span className="font-normal text-slate-400"> · {t("history.tollDoubts", { n: tollsDoubtful })}</span>}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                           <span className="inline-flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-slate-400" />? · {t("history.tollDoubtLegend")}
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />E · {t("history.tollEntry")}
                           </span>
-                        )}
-                      </p>
-                      <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
-                        {tollTrips.map((trip) => (
-                          <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
-                            <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
-                            {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
-                            {trip.entry.doubtful && ` (${t("history.tollDoubtShort")})`}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
-                    </>
-                  )}
-                </div>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-indigo-600" />U · {t("history.tollExit")}
+                          </span>
+                          {tollsDoubtful > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="h-2 w-2 rounded-full bg-slate-400" />? · {t("history.tollDoubtLegend")}
+                            </span>
+                          )}
+                        </p>
+                        <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                          {tollTrips.map((trip) => (
+                            <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
+                              <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
+                              {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
+                              {trip.entry.doubtful && ` (${t("history.tollDoubtShort")})`}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
+                      </>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 
