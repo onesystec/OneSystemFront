@@ -558,6 +558,11 @@ export function getDrivingStyle(query: DrivingStyleQuery = {}): Promise<DrivingS
   return request(`/driving-style?${drivingStyleParams(query)}`);
 }
 
+/** One vehicle's numbers (for OneSystec, carried out on the client that owns it). */
+export function getVehicleDrivingStyle(vehicleId: string, query: DrivingStyleQuery = {}): Promise<DrivingStyleResponse> {
+  return request(`/vehicles/${vehicleId}/driving-style?${drivingStyleParams(query)}`);
+}
+
 export interface DrivingIncidentDto {
   type: "harshBraking" | "harshAcceleration" | "harshCornering" | "speeding";
   ts: string;

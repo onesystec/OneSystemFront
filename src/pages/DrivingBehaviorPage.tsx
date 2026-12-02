@@ -8,7 +8,7 @@ import { RoadStatsPanel } from "../components/driving/RoadStatsPanel";
 import { ScoreRing } from "../components/driving/ScoreRing";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
-import { getDrivingStyle, getVehicleIncidents } from "../lib/api";
+import { getDrivingStyle, getVehicleDrivingStyle, getVehicleIncidents } from "../lib/api";
 import { INCIDENT_LABELS, type Incident, type IncidentType } from "../lib/drivingBehavior";
 import type { DrivingStyleResponse, VehicleDrivingStyle } from "../lib/types";
 import { formatDateTime } from "../lib/time";
@@ -57,6 +57,8 @@ export function DrivingBehaviorPage() {
   const [activeIncidentIndex, setActiveIncidentIndex] = useState<number | null>(null);
 
   const [style, setStyle] = useState<DrivingStyleResponse | null>(null);
+  // The chosen vehicle's own numbers: the fleet's are about the caller's own account, which for OneSystec holds none of the clients' vehicles.
+  const [vehicleStyle, setVehicleStyle] = useState<VehicleDrivingStyle | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,6 +98,22 @@ export function DrivingBehaviorPage() {
   useEffect(() => {
     if (!selectedVehicleId) return;
     let cancelled = false;
+    setVehicleStyle(null);
+    getVehicleDrivingStyle(selectedVehicleId, { days: rangeDays, speedLimit })
+      .then((result) => {
+        if (!cancelled) setVehicleStyle(result.vehicles[0] ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setVehicleStyle(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedVehicleId, rangeDays, speedLimit]);
+
+  useEffect(() => {
+    if (!selectedVehicleId) return;
+    let cancelled = false;
     setIncidents([]);
     getVehicleIncidents(selectedVehicleId, { days: rangeDays, speedLimit })
       .then((result) => {
@@ -114,7 +132,7 @@ export function DrivingBehaviorPage() {
     () => (style?.vehicles ?? []).filter((v) => visibleIds.has(v.vehicleId)),
     [style, visibleIds],
   );
-  const current = visibleStyles.find((v) => v.vehicleId === selectedVehicleId) ?? null;
+  const current = vehicleStyle?.vehicleId === selectedVehicleId ? vehicleStyle : (visibleStyles.find((v) => v.vehicleId === selectedVehicleId) ?? null);
 
   const visibleIncidents = useMemo(
     () => (selection === "overall" ? incidents : incidents.filter((i) => i.type === selection)),
