@@ -4,6 +4,7 @@ import { VehicleChooser } from "../components/VehicleChooser";
 import { Panel } from "../components/analytics/Panel";
 import { FleetScoreTable, type FleetRow } from "../components/driving/FleetScoreTable";
 import { IncidentList } from "../components/driving/IncidentList";
+import { RoadStatsPanel } from "../components/driving/RoadStatsPanel";
 import { ScoreRing } from "../components/driving/ScoreRing";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
@@ -132,6 +133,9 @@ export function DrivingBehaviorPage() {
         trips: v.trips,
         durationMs: v.drivingHours * 3_600_000,
         ownLimitKmh: vehicles.find((fleetVehicle) => fleetVehicle.id === v.vehicleId)?.speedLimitKmh ?? null,
+        timeOverPct: v.road?.timeOverPct ?? null,
+        distanceOverPct: v.road?.distanceOverPct ?? null,
+        tolls: v.road?.tolls?.tolls ?? null,
       })),
     [visibleStyles, selection, vehicles],
   );
@@ -266,6 +270,8 @@ export function DrivingBehaviorPage() {
               />
             ))}
           </div>
+
+          <RoadStatsPanel vehicle={current} />
 
           <Panel title={selection === "overall" ? t("driving.allIncidents") : t(INCIDENT_LABELS[selection])} className="mb-6">
             {fromVelocity ? (

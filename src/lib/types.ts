@@ -339,6 +339,26 @@ export interface VehicleDrivingStyle {
   scores: DrivingScores | null;
   incidents: DrivingIncidentCounts;
   incidentsPer100Km: DrivingIncidentCounts | null;
+  /** What the speeding score is worked out from: the limit of each road, one limit for the vehicle (while the roads are still being worked out), or Velocity's own report. */
+  speedingBasis?: "road" | "limit" | "velocity";
+  /** How it drove against the limits of the roads; null when it did not drive in the period. Velocity's vehicles have it too. */
+  road?: RoadSummary | null;
+}
+
+/** Percentages of a vehicle's driving against the speed limit of each road, and its tolls (null without the Peajes section). */
+export interface RoadSummary {
+  movingHours: number;
+  /** Share of the moving time on a road whose limit is on the map. */
+  knownPct: number | null;
+  /** Of the time on roads with a known limit, the share spent over it. */
+  timeOverPct: number | null;
+  /** Of the distance on roads with a known limit, the share driven over it. */
+  distanceOverPct: number | null;
+  /** Stretches over the limit that lasted. */
+  overStretches: number;
+  /** The most over a limit it went, km/h. */
+  maxOverKmh: number;
+  tolls: { stations: number; tolls: number; per100Km: number | null } | null;
 }
 
 export interface DrivingStyleResponse {

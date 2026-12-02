@@ -16,9 +16,14 @@ export interface FleetRow {
   durationMs: number;
   /** The vehicle's own speed limit (km/h), when it has one: it is judged by it instead of the page's limit. */
   ownLimitKmh: number | null;
+  /** Of the time / of the distance on roads with a known limit, the share over it (null: not known). */
+  timeOverPct: number | null;
+  distanceOverPct: number | null;
+  /** Tolls used; null when the client has not got Peajes. */
+  tolls: number | null;
 }
 
-type SortKey = "score" | "name" | "trips" | "distanceKm" | "durationMs" | "events";
+type SortKey = "score" | "name" | "trips" | "distanceKm" | "durationMs" | "events" | "timeOverPct" | "distanceOverPct" | "tolls";
 type Tier = "alto" | "medio" | "bajo";
 
 function tierOf(score: number): Tier {
@@ -104,6 +109,10 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
     [rows],
   );
 
+  // The columns of the roads' percentages and of the tolls only when the server said something about them.
+  const hasRoad = rows.some((r) => r.timeOverPct !== null || r.distanceOverPct !== null);
+  const hasTolls = rows.some((r) => r.tolls !== null);
+
   const visibleRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = rows.filter((r) => {
@@ -174,7 +183,7 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
       </div>
 
       <div className="float-card overflow-x-auto rounded-2xl border border-white bg-white shadow-lg shadow-slate-200/50 dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className={`w-full text-left text-sm ${hasRoad ? "min-w-[900px]" : "min-w-[640px]"}`}>
           <thead className="border-b border-violet-100 bg-violet-50/60 text-xs text-slate-500 uppercase dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
             <tr>
               <SortHeader label={t("score.colScore")} sortKey="score" activeKey={sortKey} dir={sortDir} onClick={toggleSort} />
@@ -211,6 +220,13 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
                 onClick={toggleSort}
                 align="right"
               />
+              {hasRoad && (
+                <>
+                  <SortHeader label={t("score.colTimeOver")} sortKey="timeOverPct" activeKey={sortKey} dir={sortDir} onClick={toggleSort} align="right" />
+                  <SortHeader label={t("score.colDistanceOver")} sortKey="distanceOverPct" activeKey={sortKey} dir={sortDir} onClick={toggleSort} align="right" />
+                </>
+              )}
+              {hasTolls && <SortHeader label={t("score.colTolls")} sortKey="tolls" activeKey={sortKey} dir={sortDir} onClick={toggleSort} align="right" />}
               <th className="px-4 py-2 text-right font-medium">{t("score.seeDetail")}</th>
             </tr>
           </thead>
@@ -246,6 +262,13 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
                 <td className="px-4 py-3 text-right text-slate-600 tabular-nums dark:text-slate-300">
                   {row.events ?? "—"}
                 </td>
+                {hasRoad && (
+                  <>
+                    <td className="px-4 py-3 text-right text-slate-600 tabular-nums dark:text-slate-300">{row.timeOverPct === null ? "—" : `${row.timeOverPct}%`}</td>
+                    <td className="px-4 py-3 text-right text-slate-600 tabular-nums dark:text-slate-300">{row.distanceOverPct === null ? "—" : `${row.distanceOverPct}%`}</td>
+                  </>
+                )}
+                {hasTolls && <td className="px-4 py-3 text-right text-slate-600 tabular-nums dark:text-slate-300">{row.tolls ?? "—"}</td>}
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => onSelectVehicle(row.vehicleId)}
@@ -262,7 +285,7 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
             ))}
             {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-sm text-slate-400 dark:text-slate-500">
+                <td colSpan={7 + (hasRoad ? 2 : 0) + (hasTolls ? 1 : 0)} className="px-4 py-6 text-center text-sm text-slate-400 dark:text-slate-500">
                   {t("score.noMatch")}
                 </td>
               </tr>
