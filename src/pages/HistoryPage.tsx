@@ -1,5 +1,6 @@
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { HistoryMapView } from "../components/history/HistoryMapView";
 import { RangeCalendar, addDays, type Day } from "../components/history/RangeCalendar";
@@ -10,6 +11,7 @@ import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
 import { useRoadSpeedLimits } from "../hooks/useRoadSpeedLimits";
 import { useTollPasses } from "../hooks/useTollPasses";
+import { useHeaderSlots, useRoomyBar } from "../components/layout/headerSlots";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
 import { VehicleChooser } from "../components/VehicleChooser";
@@ -56,6 +58,9 @@ function HistoryView({
 }) {
   const { t, locale } = useLanguage();
   const { filteredVehicles: vehicles, loading: fleetLoading } = useFleet();
+  // On a wide screen the way back, the vehicle and the dates live in the frame's top bar (so the map gets that height); else in the page.
+  const headerSlots = useHeaderSlots();
+  const roomyBar = useRoomyBar();
   // The vehicle's own limit when it has one (a lorry is not held to a car's), else the usual one; the field still lets you try another.
   const [speedLimit, setSpeedLimit] = useState(() => vehicles.find((v) => v.id === selectedVehicleId)?.speedLimitKmh ?? DEFAULT_SPEED_LIMIT_KMH);
 
@@ -121,36 +126,59 @@ function HistoryView({
   const time = (iso: string) => formatTime(iso, locale);
   const dayTime = (iso: string) => formatDateTime(iso, locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+  const backButton = (
+    <button
+      type="button"
+      onClick={onChangeVehicle}
+      className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t("history.vehicles")}
+    </button>
+  );
+  const vehicleTitle = (
+    <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-lg leading-tight font-semibold text-slate-900 dark:text-white">
+      {vehicle?.plate ?? vehicle?.name}
+      {vehicle?.fleetGroup && (
+        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{vehicle.fleetGroup}</span>
+      )}
+    </h1>
+  );
+  const dateButton = (extra: string) => (
+    <button
+      type="button"
+      onClick={onChangeDates}
+      className={`flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10 ${extra}`}
+    >
+      <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+      {dayLabel(fromDay, toDay, locale)}
+      <span className="text-xs font-normal text-blue-600 dark:text-blue-400">{t("history.change")}</span>
+    </button>
+  );
+
   // The route fills the screen: a slim header, then the map taking all the room that is left and the controls under it: on a tablet or
   // larger in a row along the bottom (summary and playback on the left, speed on the right), on a phone stacked, where the page scrolls. No panels, titles or margins around the map.
   return (
     <div className="flex h-full flex-col overflow-y-auto">
       {/* The vehicle is already chosen: no list of fleets or plates here, just which one it is and a way back to choose another. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 sm:px-4 lg:px-5">
-        <button
-          type="button"
-          onClick={onChangeVehicle}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t("history.vehicles")}
-        </button>
-        <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-lg leading-tight font-semibold text-slate-900 dark:text-white">
-          {vehicle?.plate ?? vehicle?.name}
-          {vehicle?.fleetGroup && (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{vehicle.fleetGroup}</span>
+      {headerSlots.left && headerSlots.right && roomyBar ? (
+        <>
+          {createPortal(
+            <>
+              {backButton}
+              <div className="glass flex shrink-0 items-center rounded-2xl px-4 py-2 whitespace-nowrap">{vehicleTitle}</div>
+            </>,
+            headerSlots.left,
           )}
-        </h1>
-        <button
-          type="button"
-          onClick={onChangeDates}
-          className="flex shrink-0 items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 sm:ml-auto dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10"
-        >
-          <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-          {dayLabel(fromDay, toDay, locale)}
-          <span className="text-xs font-normal text-blue-600 dark:text-blue-400">{t("history.change")}</span>
-        </button>
-      </div>
+          {createPortal(dateButton("shrink-0"), headerSlots.right)}
+        </>
+      ) : (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 sm:px-4 lg:px-5">
+          {backButton}
+          {vehicleTitle}
+          {dateButton("shrink-0 sm:ml-auto")}
+        </div>
+      )}
 
       {!vehicle && <p className="px-4 pt-3 text-sm text-slate-500 dark:text-slate-400">{t("history.noneLoaded")}</p>}
 
@@ -182,7 +210,7 @@ function HistoryView({
             />
           </div>
 
-          <aside className="flex shrink-0 flex-col gap-3 md:grid md:grid-cols-2 md:items-stretch">
+          <aside className="flex shrink-0 flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
             <div className="flex flex-col gap-3">
             {summary && (
               <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
@@ -241,7 +269,7 @@ function HistoryView({
                             </span>
                           )}
                         </p>
-                        <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                        <ul className="styled-scrollbar mt-1 max-h-[3.25rem] space-y-0.5 overflow-y-auto pr-1 text-xs text-slate-600 dark:text-slate-300">
                           {tollTrips.map((trip) => (
                             <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
                               <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
@@ -258,28 +286,30 @@ function HistoryView({
               </section>
             )}
 
-            <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
-              <PlaybackBar
-                playing={playing}
-                onTogglePlay={togglePlay}
-                rate={rate}
-                onRateChange={setRate}
-                onStop={handleStop}
-                currentIndex={currentIndex}
-                total={history.length}
-                onSeek={handleSeek}
-                currentSpeed={currentPosition?.speed ?? 0}
-                speedLimit={limits}
-                onSpeedLimitChange={setSpeedLimit}
-                currentTs={currentPosition?.ts ?? null}
-              />
-            </section>
             </div>
 
-            <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
-              <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
-              <SpeedTimelineChart positions={history} speedLimit={limits} currentIndex={currentIndex} onSeek={handleSeek} />
-            </section>
+            <div className="flex flex-col gap-3">
+              <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
+                <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
+                <SpeedTimelineChart positions={history} speedLimit={limits} currentIndex={currentIndex} onSeek={handleSeek} />
+              </section>
+              <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
+                <PlaybackBar
+                  playing={playing}
+                  onTogglePlay={togglePlay}
+                  rate={rate}
+                  onRateChange={setRate}
+                  onStop={handleStop}
+                  currentIndex={currentIndex}
+                  total={history.length}
+                  onSeek={handleSeek}
+                  currentSpeed={currentPosition?.speed ?? 0}
+                  speedLimit={limits}
+                  onSpeedLimitChange={setSpeedLimit}
+                  currentTs={currentPosition?.ts ?? null}
+                />
+              </section>
+            </div>
           </aside>
         </div>
       )}

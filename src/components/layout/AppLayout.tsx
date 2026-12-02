@@ -7,7 +7,7 @@ import {
   PanelLeftClose,
   Sun,
 } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -17,6 +17,7 @@ import { allowedNav, canOpen, NAV_GROUP_LABEL, navItemForPath } from "../../lib/
 import { AlertsPanel } from "../AlertsPanel";
 import { OneSystecMark } from "../OneSystecMark";
 import { SpaceBackdrop } from "./SpaceBackdrop";
+import { HeaderSlotsContext } from "./headerSlots";
 import { MapBackdropContext, type MapMode } from "./mapBackdrop";
 import { BottomNav } from "./BottomNav";
 import { SUPPORT_EMAIL } from "./LoginCard";
@@ -36,6 +37,10 @@ export function AppLayout() {
   // Set by the pages that show a map (see useMapBackdrop).
   const [mapMode, setMapMode] = useState<MapMode | null>(null);
   const onMap = mapMode === "fullBleed";
+  // Places in the top bar a page can put its controls into (see headerSlots).
+  const [slotLeft, setSlotLeft] = useState<HTMLElement | null>(null);
+  const [slotRight, setSlotRight] = useState<HTMLElement | null>(null);
+  const slots = useMemo(() => ({ left: slotLeft, right: slotRight }), [slotLeft, slotRight]);
   // Over a full-screen map the top bar floats on it: the page's own things over the map start below it.
   // So does the phone's bottom bar: the map runs down under it.
   const header = useRef<HTMLElement>(null);
@@ -193,6 +198,8 @@ export function AppLayout() {
                 </span>
               </button>
             )}
+            {/* A page's own way back and title, when it asks for them here (empty otherwise). */}
+            <div ref={setSlotLeft} className="contents" />
             {/* The account this is (the company): a glass chip from a tablet up; on a phone just its name, with the signature under it. */}
             <div className="glass hidden min-w-0 items-center gap-3 rounded-2xl py-2 pr-5 pl-3 md:flex">
               <Building2 className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
@@ -209,6 +216,8 @@ export function AppLayout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* A page's own controls, when it asks for them here (empty otherwise). */}
+            <div ref={setSlotRight} className="contents" />
             <button
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t("workspace.themeLight") : t("workspace.themeDark")}
@@ -234,7 +243,9 @@ export function AppLayout() {
         {/* Each page scrolls here (pages that manage their own scrolling, like the map or Ajustes, simply fill this box). */}
         <main className="styled-scrollbar min-h-0 flex-1 overflow-y-auto">
           <MapBackdropContext.Provider value={setMapMode}>
-            <Outlet />
+            <HeaderSlotsContext.Provider value={slots}>
+              <Outlet />
+            </HeaderSlotsContext.Provider>
           </MapBackdropContext.Provider>
         </main>
         <BottomNav floating={onMap} navRef={bottomBar} />
