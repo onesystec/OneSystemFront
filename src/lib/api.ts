@@ -451,6 +451,12 @@ export function getVehicleTollPassages(vehicleId: string, range: { from: Date; t
   return request(`/tolls/passages?${params}`);
 }
 
+/** The speed limit of the road under each point `[lat, lng, heading or null]` (null where there is no road with a noted limit). */
+export async function getRoadSpeedLimits(points: ReadonlyArray<readonly [number, number, number | null]>): Promise<Array<number | null>> {
+  const { limits } = await request<{ limits: Array<number | null> }>("/road-speed-limits", { method: "POST", body: JSON.stringify({ points }) });
+  return limits;
+}
+
 export function getDeviceEvents(vehicleId: string, range: DateRangeQuery = {}): Promise<DeviceEvent[]> {
   return request(`/vehicles/${vehicleId}/events${dateRangeQueryString(range)}`);
 }

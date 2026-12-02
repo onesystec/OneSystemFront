@@ -2,6 +2,7 @@ import { useRef, type MouseEvent } from "react";
 import { useT } from "../../i18n";
 import type { Position } from "../../lib/types";
 import { formatTime } from "../../lib/time";
+import { isOver, limitAt, type Limits } from "../../lib/speedTimeline";
 
 const WIDTH = 700;
 const HEIGHT = 200;
@@ -26,12 +27,13 @@ function smoothPath(coords: Array<{ x: number; y: number }>): string {
 
 interface SpeedTimelineChartProps {
   positions: Position[];
-  speedLimit: number;
+  /** The one limit to judge by, or the limit of the road under each report (null where none is noted). */
+  speedLimit: Limits;
   currentIndex: number;
   onSeek: (index: number) => void;
 }
 
-export function SpeedTimelineChart({ positions, speedLimit, currentIndex, onSeek }: SpeedTimelineChartProps) {
+export function SpeedTimelineChart({ positions, speedLimit: limits, currentIndex, onSeek }: SpeedTimelineChartProps) {
   const t = useT();
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -42,7 +44,9 @@ export function SpeedTimelineChart({ positions, speedLimit, currentIndex, onSeek
   const times = positions.map((p) => new Date(p.ts).getTime());
   const minTime = times[0]!;
   const timeSpan = Math.max(times[times.length - 1]! - minTime, 1);
-  const maxSpeed = Math.max(...positions.map((p) => p.speed), speedLimit) * 1.15;
+  const perRoad = typeof limits !== "number";
+  const known = positions.map((_, i) => limitAt(limits, i));
+  const maxSpeed = Math.max(...positions.map((p) => p.speed), ...known.map((l) => l ?? 0), 1) * 1.15;
 
   const xFor = (i: number) => PAD_X + ((times[i]! - minTime) / timeSpan) * (WIDTH - PAD_X * 2);
   const yFor = (speed: number) => HEIGHT - PAD_BOTTOM - (speed / maxSpeed) * (HEIGHT - PAD_TOP - PAD_BOTTOM);
@@ -50,13 +54,34 @@ export function SpeedTimelineChart({ positions, speedLimit, currentIndex, onSeek
   const coords = positions.map((p, i) => ({ x: xFor(i), y: yFor(p.speed) }));
   const line = smoothPath(coords);
   const area = `${line} L${coords[coords.length - 1]!.x},${HEIGHT - PAD_BOTTOM} L${coords[0]!.x},${HEIGHT - PAD_BOTTOM} Z`;
-  const limitY = yFor(speedLimit);
   const playhead = coords[currentIndex] ?? coords[0]!;
-  const playheadOverLimit = (positions[currentIndex]?.speed ?? 0) > speedLimit;
+  const playheadOverLimit = isOver(positions[currentIndex]?.speed ?? 0, limits, currentIndex);
 
-  const violationPoints = positions
-    .map((p, i) => ({ i, speed: p.speed }))
-    .filter(({ speed }) => speed > speedLimit);
+  const violationPoints = positions.map((p, i) => ({ i, speed: p.speed })).filter(({ speed, i }) => isOver(speed, limits, i));
+
+  // One limit: a straight line. Per road: a stepped line along each stretch that has a limit, broken where it has none.
+  const limitPaths: string[] = [];
+  if (!perRoad) {
+    const y = yFor(limits);
+    limitPaths.push(`M${PAD_X},${y} L${WIDTH - PAD_X},${y}`);
+  } else {
+    let d = "";
+    let prevY = 0;
+    for (let i = 0; i < positions.length; i++) {
+      const limit = known[i];
+      if (limit === null || limit === undefined) {
+        if (d) limitPaths.push(d);
+        d = "";
+        continue;
+      }
+      const y = yFor(limit);
+      // Level along the previous limit up to this report, then up or down to this one.
+      d += d ? ` L${xFor(i)},${prevY} L${xFor(i)},${y}` : `M${xFor(i)},${y}`;
+      prevY = y;
+    }
+    if (d) limitPaths.push(d);
+  }
+  const singleLimitY = perRoad ? null : yFor(limits);
 
   const labelIndices = Array.from({ length: LABEL_COUNT }, (_, k) =>
     Math.round((k / (LABEL_COUNT - 1)) * (positions.length - 1)),
@@ -100,21 +125,18 @@ export function SpeedTimelineChart({ positions, speedLimit, currentIndex, onSeek
         </linearGradient>
       </defs>
 
-      <rect
-        x={PAD_X}
-        y={PAD_TOP}
-        width={WIDTH - PAD_X * 2}
-        height={Math.max(limitY - PAD_TOP, 0)}
-        fill="#ef4444"
-        fillOpacity={0.06}
-      />
-      <line x1={PAD_X} y1={limitY} x2={WIDTH - PAD_X} y2={limitY} stroke="#ef4444" strokeWidth={1.5} strokeDasharray="5 4" />
+      {singleLimitY !== null && (
+        <rect x={PAD_X} y={PAD_TOP} width={WIDTH - PAD_X * 2} height={Math.max(singleLimitY - PAD_TOP, 0)} fill="#ef4444" fillOpacity={0.06} />
+      )}
+      {limitPaths.map((d, k) => (
+        <path key={k} d={d} fill="none" stroke="#ef4444" strokeWidth={1.5} strokeDasharray="5 4" />
+      ))}
       <text
         x={PAD_X}
-        y={Math.max(limitY - 6, PAD_TOP - 4)}
+        y={singleLimitY !== null ? Math.max(singleLimitY - 6, PAD_TOP - 4) : PAD_TOP + 8}
         className="fill-red-500 text-[10px] font-semibold dark:fill-red-400"
       >
-        Límite {speedLimit} km/h
+        {perRoad ? t("chart.roadLimit") : `Límite ${limits} km/h`}
       </text>
 
       <path d={area} fill="url(#historySpeedFill)" />

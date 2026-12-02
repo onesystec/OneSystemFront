@@ -1,5 +1,22 @@
 import type { Position } from "./types";
 
+/**
+ * What a route is judged by: one limit for all of it, or the limit of the road under each report (null where the road has no limit
+ * noted: the vehicle is not judged there).
+ */
+export type Limits = number | ReadonlyArray<number | null>;
+
+/** The limit that applies at report `i`, or null when none does. */
+export function limitAt(limits: Limits, i: number): number | null {
+  return typeof limits === "number" ? limits : (limits[i] ?? null);
+}
+
+/** Over the limit that applies at report `i` (never where there is none). */
+export function isOver(speed: number, limits: Limits, i: number): boolean {
+  const limit = limitAt(limits, i);
+  return limit !== null && speed > limit;
+}
+
 export interface SpeedViolation {
   index: number;
   ts: string;
@@ -23,8 +40,8 @@ export interface SpeedingSummary {
   maxSpeed: number;
 }
 
-/** How many times the vehicle went over `limitKmh` and stayed over it, counted like the Stile di guida does. `positions` go oldest to newest. */
-export function speedingSummary(positions: readonly Position[], limitKmh: number): SpeedingSummary {
+/** How many times the vehicle went over the limit that applied and stayed over it, counted like the Stile di guida does. `positions` go oldest to newest. */
+export function speedingSummary(positions: readonly Position[], limits: Limits): SpeedingSummary {
   let stretches = 0;
   let maxSpeed = 0;
   let start = -1;
@@ -40,7 +57,7 @@ export function speedingSummary(positions: readonly Position[], limitKmh: number
     peak = 0;
   };
   for (let i = 0; i < positions.length; i++) {
-    if (positions[i]!.speed > limitKmh) {
+    if (isOver(positions[i]!.speed, limits, i)) {
       if (start < 0) start = i;
       peak = Math.max(peak, positions[i]!.speed);
     } else if (start >= 0) {
@@ -61,17 +78,17 @@ export interface RouteSegment {
  * of colored polylines instead of one per pair of points — keeps it readable instead of
  * a cluttered mess of segments.
  */
-export function buildRouteSegments(positions: Position[], limitKmh: number): RouteSegment[] {
+export function buildRouteSegments(positions: Position[], limits: Limits): RouteSegment[] {
   if (positions.length < 2) return [];
 
   const segments: RouteSegment[] = [];
-  let currentViolation = positions[0]!.speed > limitKmh;
+  let currentViolation = isOver(positions[0]!.speed, limits, 0);
   let current: Array<{ lat: number; lng: number }> = [{ lat: positions[0]!.lat, lng: positions[0]!.lng }];
 
   for (let i = 1; i < positions.length; i++) {
     const prev = positions[i - 1]!;
     const curr = positions[i]!;
-    const segmentIsViolation = prev.speed > limitKmh || curr.speed > limitKmh;
+    const segmentIsViolation = isOver(prev.speed, limits, i - 1) || isOver(curr.speed, limits, i);
 
     if (segmentIsViolation !== currentViolation) {
       current.push({ lat: prev.lat, lng: prev.lng });

@@ -5,9 +5,10 @@ import { HistoryMapView } from "../components/history/HistoryMapView";
 import { RangeCalendar, addDays, type Day } from "../components/history/RangeCalendar";
 import { PlaybackBar } from "../components/history/PlaybackBar";
 import { routeSummary } from "../lib/routeSummary";
-import { speedingSummary } from "../lib/speedTimeline";
+import { speedingSummary, type Limits } from "../lib/speedTimeline";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
+import { useRoadSpeedLimits } from "../hooks/useRoadSpeedLimits";
 import { useTollPasses } from "../hooks/useTollPasses";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
@@ -83,7 +84,17 @@ function HistoryView({
   // The route has its own "Veicoli" button at the top: the hub's back bar above it would only repeat it.
   useHideHubBar();
   const summary = useMemo(() => routeSummary(history), [history]);
-  const speeding = useMemo(() => speedingSummary(history, speedLimit), [history, speedLimit]);
+  // What the route is judged by: the limit of the road under each report when the server has them, otherwise the one limit of the field.
+  const roadLimits = useRoadSpeedLimits(history);
+  const limits: Limits = roadLimits ?? speedLimit;
+  const speeding = useMemo(() => speedingSummary(history, limits), [history, limits]);
+  // How much of the driving has a road limit to be judged by (the rest is not judged).
+  const roadCoverage = useMemo(() => {
+    if (!roadLimits) return null;
+    const moving = history.reduce((n, p) => n + (p.speed > 0 ? 1 : 0), 0);
+    const known = history.reduce((n, p, i) => n + (p.speed > 0 && roadLimits[i] != null ? 1 : 0), 0);
+    return moving === 0 ? null : Math.round((100 * known) / moving);
+  }, [history, roadLimits]);
   // The stations the route went through, and them grouped into tolls (an entry and its exit; the last one has no exit when the route ends on the motorway).
   // Tolls are a section of their own (Peajes): the server only answers clients that have it, and the others see no tolls row at all.
   const { currentUser } = useAuth();
@@ -164,7 +175,7 @@ function HistoryView({
               positions={history}
               currentPosition={currentPosition}
               currentIndex={currentIndex}
-              speedLimit={speedLimit}
+              speedLimit={limits}
               tolls={tollPasses}
               fullscreen={mapFull}
               onToggleFullscreen={toggleMapFull}
@@ -199,7 +210,8 @@ function HistoryView({
                     {speeding.stretches === 0 ? t("history.speedingNone") : speeding.stretches}
                     <span className="font-normal text-slate-400">
                       {" "}
-                      · {t("history.speedingLimit", { limit: speedLimit })}
+                      ·{" "}
+                      {roadLimits ? t("history.speedingRoadLimits", { pct: roadCoverage ?? 0 }) : t("history.speedingLimit", { limit: speedLimit })}
                       {speeding.stretches > 0 && ` · ${t("history.speedingMax", { max: speeding.maxSpeed })}`}
                     </span>
                   </p>
@@ -257,7 +269,7 @@ function HistoryView({
                 total={history.length}
                 onSeek={handleSeek}
                 currentSpeed={currentPosition?.speed ?? 0}
-                speedLimit={speedLimit}
+                speedLimit={limits}
                 onSpeedLimitChange={setSpeedLimit}
                 currentTs={currentPosition?.ts ?? null}
               />
@@ -266,7 +278,7 @@ function HistoryView({
 
             <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
               <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
-              <SpeedTimelineChart positions={history} speedLimit={speedLimit} currentIndex={currentIndex} onSeek={handleSeek} />
+              <SpeedTimelineChart positions={history} speedLimit={limits} currentIndex={currentIndex} onSeek={handleSeek} />
             </section>
           </aside>
         </div>

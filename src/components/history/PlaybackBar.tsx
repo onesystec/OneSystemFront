@@ -2,6 +2,7 @@ import { Pause, Play, Square } from "lucide-react";
 import { useT } from "../../i18n";
 import { PLAYBACK_RATES } from "../../lib/playback";
 import { formatTime } from "../../lib/time";
+import { isOver, limitAt, type Limits } from "../../lib/speedTimeline";
 
 interface PlaybackBarProps {
   playing: boolean;
@@ -14,7 +15,8 @@ interface PlaybackBarProps {
   total: number;
   onSeek: (index: number) => void;
   currentSpeed: number;
-  speedLimit: number;
+  /** The one limit to judge by (and let the person change), or the limit of the road under each report (shown, not editable). */
+  speedLimit: Limits;
   onSpeedLimitChange: (limit: number) => void;
   currentTs: string | null;
 }
@@ -34,7 +36,8 @@ export function PlaybackBar({
   currentTs,
 }: PlaybackBarProps) {
   const t = useT();
-  const overLimit = currentSpeed > speedLimit;
+  const overLimit = isOver(currentSpeed, speedLimit, currentIndex);
+  const roadLimit = typeof speedLimit === "number" ? null : limitAt(speedLimit, currentIndex);
 
   return (
     // Stacked: the bar lives in a narrow card (beside the map on a laptop, under it on a phone).
@@ -94,18 +97,25 @@ export function PlaybackBar({
         ))}
       </div>
 
-      <label className="flex shrink-0 items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-        Límite
-        <input
-          type="number"
-          min={10}
-          max={300}
-          value={speedLimit}
-          onChange={(e) => onSpeedLimitChange(Number(e.target.value) || 0)}
-          className="field-input w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white"
-        />
-        km/h
-      </label>
+      {typeof speedLimit === "number" ? (
+        <label className="flex shrink-0 items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          Límite
+          <input
+            type="number"
+            min={10}
+            max={300}
+            value={speedLimit}
+            onChange={(e) => onSpeedLimitChange(Number(e.target.value) || 0)}
+            className="field-input w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white"
+          />
+          km/h
+        </label>
+      ) : (
+        <p className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
+          {t("playback.roadLimit")}:{" "}
+          <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{roadLimit === null ? "—" : `${roadLimit} km/h`}</span>
+        </p>
+      )}
     </div>
   );
 }

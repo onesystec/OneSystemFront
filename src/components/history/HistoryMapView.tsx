@@ -21,7 +21,7 @@ import {
 import { animateCamera, fitBoundsKeepingView, MAP_ID, prefersThreeD, PRO_TILT } from "../../lib/mapConfig";
 import { getPlaybackIcon, getRouteEndIcon, getTollIcon } from "../../lib/markerIcon";
 import type { TollPass } from "../../lib/tolls";
-import { buildRouteSegments } from "../../lib/speedTimeline";
+import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
 import type { Position } from "../../lib/types";
 import { formatDateTime } from "../../lib/time";
 
@@ -30,7 +30,8 @@ interface HistoryMapViewProps {
   currentPosition: Position | null;
   /** The last report playback has passed (the current position itself sits between reports). */
   currentIndex: number;
-  speedLimit: number;
+  /** The one limit to judge by, or the limit of the road under each report (null where none is noted). */
+  speedLimit: Limits;
   /** Harsh events and speeding to mark as pins on the route. */
   incidents?: Incident[];
   /** The toll stations the route went through (only those, not every station on the map). */
@@ -345,7 +346,7 @@ export function HistoryMapView({
             </InfoWindow>
           )}
 
-          {currentPosition && <PlaybackMarker position={currentPosition} overLimit={currentPosition.speed > speedLimit} />}
+          {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
         </Map>
         <MapVignette />
         <MapHud className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
