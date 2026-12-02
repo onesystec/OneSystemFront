@@ -863,6 +863,11 @@ export function setOrganizationSections(orgId: string, sections: string[] | null
   return request(`/platform/organizations/${orgId}/sections`, { method: "PATCH", body: JSON.stringify({ sections }) });
 }
 
+/** OneSystec only: Peajes on or off for a client and every user of its team. */
+export function setOrganizationTolls(orgId: string, enabled: boolean): Promise<{ tolls: boolean }> {
+  return request(`/platform/organizations/${orgId}/tolls`, { method: "PUT", body: JSON.stringify({ enabled }) });
+}
+
 /** OneSystec only: puts or removes a client's company logo (null removes it). */
 export function setOrganizationLogoAsPlatform(orgId: string, logo: string | null, tag: string | null = null): Promise<{ id: string; logo: string | null }> {
   return request(`/platform/organizations/${orgId}/logo`, { method: "PATCH", body: JSON.stringify({ logo, tag }) });

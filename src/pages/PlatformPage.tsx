@@ -9,7 +9,7 @@ import { LogoUpload } from "../components/LogoUpload";
 import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, type MessageKey } from "../i18n";
-import { ApiError, claimDevice, createPlatformOrganization, getPlatformOrganization, listPlatformOrganizations, resetPlatformUserTotp, setOrganizationLogoAsPlatform, setOrganizationSections, setUserLogoAsPlatform, manageClientToken, viewClientToken } from "../lib/api";
+import { ApiError, claimDevice, createPlatformOrganization, getPlatformOrganization, listPlatformOrganizations, resetPlatformUserTotp, setOrganizationLogoAsPlatform, setOrganizationSections, setOrganizationTolls, setUserLogoAsPlatform, manageClientToken, viewClientToken } from "../lib/api";
 import { startViewing } from "../lib/auth";
 import { fileToLogoVariants, LOGO_ACCEPT } from "../lib/logoImage";
 import { ADMIN_SECTION_INFO, ADMIN_SECTION_KEYS, HIDDEN_MODULES, MODULE_INFO, MODULE_KEYS } from "../lib/modules";
@@ -96,6 +96,27 @@ export function PlatformPage() {
       setSectionsMessage({ ok: false, text: err instanceof Error ? err.message : t("platform.err.save") });
     } finally {
       setSavingSections(false);
+    }
+  }
+
+  const [tollsBusyId, setTollsBusyId] = useState<string | null>(null);
+
+  /** Peajes for a client and everyone in its team at once. */
+  async function changeTolls(orgId: string, enabled: boolean) {
+    setTollsBusyId(orgId);
+    setError(null);
+    try {
+      await setOrganizationTolls(orgId, enabled);
+      await refetch();
+      if (openId === orgId) {
+        const loaded = await getPlatformOrganization(orgId);
+        setDetail(loaded);
+        setAllowed(loaded.sections);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("platform.err.save"));
+    } finally {
+      setTollsBusyId(null);
     }
   }
 
@@ -296,6 +317,20 @@ export function PlatformPage() {
                         {org.lastDeviceSeenAt ? t("platform.lastData", { when: dateTimeFormat.format(new Date(org.lastDeviceSeenAt)) }) : t("platform.noData")}
                       </span>
                     </button>
+                    <label className="flex shrink-0 cursor-pointer items-center gap-2" title={t("platform.tollsHint")}>
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{t("platform.tolls")}</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={org.tolls}
+                        aria-label={t("platform.tollsFor", { name: org.name })}
+                        disabled={tollsBusyId === org.id}
+                        onClick={() => void changeTolls(org.id, !org.tolls)}
+                        className={`relative h-6 w-10 shrink-0 rounded-full transition disabled:opacity-60 ${org.tolls ? "bg-emerald-500" : "bg-slate-300 dark:bg-white/20"}`}
+                      >
+                        <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition ${org.tolls ? "translate-x-4" : ""}`} />
+                      </button>
+                    </label>
                     <button
                       type="button"
                       onClick={() => void manageClient(org.id)}
@@ -342,7 +377,7 @@ export function PlatformPage() {
                                     type="checkbox"
                                     checked={allowed === null}
                                     onChange={(e) =>
-                                      setAllowed(e.target.checked ? null : [...MODULE_KEYS.filter((k) => !HIDDEN_MODULES.includes(k)), ...ADMIN_SECTION_KEYS])
+                                      setAllowed(e.target.checked ? null : [...MODULE_KEYS.filter((k) => !HIDDEN_MODULES.includes(k)), "peajes", ...ADMIN_SECTION_KEYS])
                                     }
                                   />
                                   {t("platform.noLimit")}

@@ -584,6 +584,8 @@ export interface PlatformOrganization {
   vehicles: number;
   devices: number;
   lastDeviceSeenAt: string | null;
+  /** Peajes is on for the client and everyone in its team. */
+  tolls: boolean;
 }
 
 export interface PlatformOrganizationDetail extends PlatformOrganization {
