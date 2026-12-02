@@ -210,10 +210,10 @@ function HistoryView({
             />
           </div>
 
-          <aside className="flex shrink-0 flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+          <aside className="flex shrink-0 flex-col gap-3 md:grid md:grid-cols-2 md:items-stretch xl:grid-cols-[1.25fr_1.3fr_1fr]">
             <div className="flex flex-col gap-3">
             {summary && (
-              <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
+              <section className="grid flex-1 grid-cols-2 content-start gap-x-4 gap-y-3 rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 xl:grid-cols-4 dark:bg-[#111729] dark:shadow-black/40">
                 <div>
                   <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.start")}</p>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">{fromDay === toDay ? time(summary.start) : dayTime(summary.start)}</p>
@@ -288,7 +288,7 @@ function HistoryView({
 
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 xl:contents">
               <section className="rounded-3xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40">
                 <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
                 <SpeedTimelineChart positions={history} speedLimit={limits} currentIndex={currentIndex} onSeek={handleSeek} />
