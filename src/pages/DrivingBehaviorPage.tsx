@@ -131,8 +131,9 @@ export function DrivingBehaviorPage() {
         distanceKm: v.distanceKm,
         trips: v.trips,
         durationMs: v.drivingHours * 3_600_000,
+        ownLimitKmh: vehicles.find((fleetVehicle) => fleetVehicle.id === v.vehicleId)?.speedLimitKmh ?? null,
       })),
-    [visibleStyles, selection],
+    [visibleStyles, selection, vehicles],
   );
 
   const loading = fleetLoading || (!style && !error);
@@ -164,6 +165,7 @@ export function DrivingBehaviorPage() {
           <p className="truncate text-sm text-slate-500 dark:text-slate-400">
             {chosen?.plate ?? chosen?.name}
             {chosen?.fleetGroup ? ` · ${chosen.fleetGroup}` : ""}
+            {chosen?.speedLimitKmh ? ` · ${t("driving.ownLimitBadge", { limit: chosen.speedLimitKmh })}` : ""}
           </p>
         </div>
         <button

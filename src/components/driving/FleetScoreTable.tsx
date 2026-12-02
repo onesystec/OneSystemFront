@@ -14,6 +14,8 @@ export interface FleetRow {
   distanceKm: number;
   trips: number;
   durationMs: number;
+  /** The vehicle's own speed limit (km/h), when it has one: it is judged by it instead of the page's limit. */
+  ownLimitKmh: number | null;
 }
 
 type SortKey = "score" | "name" | "trips" | "distanceKm" | "durationMs" | "events";
@@ -226,6 +228,11 @@ export function FleetScoreTable({ rows, categoryLabel, selectedVehicleId, onSele
                 <td className="px-4 py-3">
                   <p className="font-medium text-slate-900 dark:text-white">{row.name}</p>
                   {row.plate && <p className="text-xs text-slate-400 dark:text-slate-500">{row.plate}</p>}
+                  {row.ownLimitKmh && (
+                    <p className="mt-0.5 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
+                      {t("driving.ownLimitBadge", { limit: row.ownLimitKmh })}
+                    </p>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right text-slate-600 tabular-nums dark:text-slate-300">
                   {row.trips}

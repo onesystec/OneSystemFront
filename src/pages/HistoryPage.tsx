@@ -5,6 +5,7 @@ import { HistoryMapView } from "../components/history/HistoryMapView";
 import { RangeCalendar, addDays, type Day } from "../components/history/RangeCalendar";
 import { PlaybackBar } from "../components/history/PlaybackBar";
 import { routeSummary } from "../lib/routeSummary";
+import { speedingSummary } from "../lib/speedTimeline";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
 import { useTollPasses } from "../hooks/useTollPasses";
@@ -82,6 +83,7 @@ function HistoryView({
   // The route has its own "Veicoli" button at the top: the hub's back bar above it would only repeat it.
   useHideHubBar();
   const summary = useMemo(() => routeSummary(history), [history]);
+  const speeding = useMemo(() => speedingSummary(history, speedLimit), [history, speedLimit]);
   // The stations the route went through, and them grouped into tolls (an entry and its exit; the last one has no exit when the route ends on the motorway).
   // Tolls are a section of their own (Peajes): the server only answers clients that have it, and the others see no tolls row at all.
   const { currentUser } = useAuth();
@@ -189,6 +191,17 @@ function HistoryView({
                   <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.speed")}</p>
                   <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
                     {t("history.speedSummary", { max: summary.maxSpeed, avg: summary.avgSpeed })} <span className="font-normal text-slate-400">km/h</span>
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.speeding")}</p>
+                  <p className={`text-sm font-semibold tabular-nums ${speeding.stretches > 0 ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"}`}>
+                    {speeding.stretches === 0 ? t("history.speedingNone") : speeding.stretches}
+                    <span className="font-normal text-slate-400">
+                      {" "}
+                      · {t("history.speedingLimit", { limit: speedLimit })}
+                      {speeding.stretches > 0 && ` · ${t("history.speedingMax", { max: speeding.maxSpeed })}`}
+                    </span>
                   </p>
                 </div>
                 {canSeeTolls && (
