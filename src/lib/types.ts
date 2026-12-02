@@ -359,6 +359,8 @@ export interface RoadSummary {
   /** The most over a limit it went, km/h. */
   maxOverKmh: number;
   tolls: { stations: number; tolls: number; per100Km: number | null } | null;
+  /** Big drops of speed between two reports: for a tracker that reports every 30 s, the nearest thing to harsh braking. An estimate, not part of the score; null while still being worked out. */
+  slowdowns: { count: number; per100Km: number | null } | null;
 }
 
 export interface DrivingStyleResponse {

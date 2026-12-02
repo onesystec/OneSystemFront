@@ -24,10 +24,12 @@ export function RoadStatsPanel({ vehicle }: { vehicle: VehicleDrivingStyle }) {
   const road = vehicle.road;
   if (!road) return null;
   const lowKnown = road.knownPct !== null && road.knownPct < 50;
+  // A tracker that reports too seldom to measure harsh braking, accelerating and cornering gets the estimate of slowdowns instead.
+  const slowdowns = vehicle.quality === "speeding_only" ? road.slowdowns : null;
 
   return (
     <Panel title={t("driving.road.title")} className="mb-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-3 ${slowdowns ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <Tile label={t("driving.road.timeOver")} value={percent(road.timeOverPct)} hint={t("driving.road.timeOverHint")} alert={(road.timeOverPct ?? 0) > 5} />
         <Tile label={t("driving.road.distanceOver")} value={percent(road.distanceOverPct)} hint={t("driving.road.distanceOverHint")} alert={(road.distanceOverPct ?? 0) > 5} />
         <Tile label={t("driving.road.known")} value={percent(road.knownPct)} hint={t("driving.road.knownHint")} />
@@ -37,6 +39,13 @@ export function RoadStatsPanel({ vehicle }: { vehicle: VehicleDrivingStyle }) {
           hint={road.overStretches > 0 ? t("driving.road.stretchesHint", { max: road.maxOverKmh }) : t("driving.road.stretchesNone")}
           alert={road.overStretches > 0}
         />
+        {slowdowns && (
+          <Tile
+            label={t("driving.road.slowdowns")}
+            value={String(slowdowns.count)}
+            hint={t("driving.road.slowdownsHint", { per100: slowdowns.per100Km ?? "—" })}
+          />
+        )}
         {road.tolls && (
           <Tile
             label={t("driving.road.tolls")}
@@ -49,6 +58,7 @@ export function RoadStatsPanel({ vehicle }: { vehicle: VehicleDrivingStyle }) {
         {vehicle.speedingBasis === "velocity" && <p>{t("driving.road.noteVelocity")}</p>}
         {vehicle.speedingBasis === "road" && <p>{t("driving.road.noteRoad")}</p>}
         {vehicle.speedingBasis === "limit" && <p>{t("driving.road.noteLimit")}</p>}
+        {slowdowns && <p>{t("driving.road.noteSlowdowns")}</p>}
         {lowKnown && <p>{t("driving.road.noteLowKnown", { pct: road.knownPct ?? 0 })}</p>}
         <p>{t("driving.road.credit")}</p>
       </div>
