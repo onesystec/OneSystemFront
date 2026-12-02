@@ -446,10 +446,10 @@ export function getPositionHistory(vehicleId: string, range: DateRangeQuery = {}
 
 /** The toll stations a vehicle went through between two moments, as the server detected them (needs the client's Peajes section). */
 export function getVehicleTollPassages(vehicleId: string, range: { from: Date; to?: Date }): Promise<TollPassageRecord[]> {
-  const params = new URLSearchParams({ vehicleId, from: range.from.toISOString() });
+  const params = new URLSearchParams({ from: range.from.toISOString() });
   if (range.to) params.set("to", range.to.toISOString());
   // Worked out from the route itself when asked: the passages the server stored stopped being recorded when detection was turned off.
-  return request(`/tolls/route?${params}`);
+  return request(`/vehicles/${vehicleId}/tolls?${params}`);
 }
 
 /** The speed limit of the road under each point `[lat, lng, heading or null]` (null where there is no road with a noted limit). */
