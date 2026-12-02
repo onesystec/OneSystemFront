@@ -377,6 +377,8 @@ export interface VehicleInput {
   fuelType?: FuelType | null;
   color?: string | null;
   notes?: string | null;
+  /** The vehicle's own speed limit; null goes back to the client's. */
+  speedLimitKmh?: number | null;
   outOfService?: boolean;
 }
 

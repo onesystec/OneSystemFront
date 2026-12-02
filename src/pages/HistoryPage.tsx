@@ -54,7 +54,8 @@ function HistoryView({
 }) {
   const { t, locale } = useLanguage();
   const { filteredVehicles: vehicles, loading: fleetLoading } = useFleet();
-  const [speedLimit, setSpeedLimit] = useState(DEFAULT_SPEED_LIMIT_KMH);
+  // The vehicle's own limit when it has one (a lorry is not held to a car's), else the usual one; the field still lets you try another.
+  const [speedLimit, setSpeedLimit] = useState(() => vehicles.find((v) => v.id === selectedVehicleId)?.speedLimitKmh ?? DEFAULT_SPEED_LIMIT_KMH);
 
   // The period as moments: from the start of the first day to the end of the last (never past now).
   const { from, to, rangeKey } = useMemo(() => {

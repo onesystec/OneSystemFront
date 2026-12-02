@@ -67,6 +67,8 @@ export interface Vehicle {
   fuelType: FuelType | null;
   color: string | null;
   notes: string | null;
+  /** The speed (km/h) this vehicle should not go over: a lorry is not held to a car's limit. Null: the client's own limit applies. */
+  speedLimitKmh: number | null;
   createdAt: string;
 }
 

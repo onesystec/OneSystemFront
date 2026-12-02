@@ -329,6 +329,7 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
   const [fuelType, setFuelType] = useState<FuelType | "">(vehicle.fuelType ?? "");
   const [color, setColor] = useState(vehicle.color ?? "");
   const [notes, setNotes] = useState(vehicle.notes ?? "");
+  const [speedLimit, setSpeedLimit] = useState(vehicle.speedLimitKmh?.toString() ?? "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -337,6 +338,10 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
     const yearNumber = year.trim() === "" ? null : Number(year);
     if (yearNumber !== null && (!Number.isInteger(yearNumber) || yearNumber < 1950 || yearNumber > 2100)) {
       return setMessage({ ok: false, text: t("vehicleProfile.saveFailed") });
+    }
+    const speedLimitNumber = speedLimit.trim() === "" ? null : Number(speedLimit);
+    if (speedLimitNumber !== null && (!Number.isInteger(speedLimitNumber) || speedLimitNumber < 10 || speedLimitNumber > 200)) {
+      return setMessage({ ok: false, text: t("vehicleProfile.speedLimitInvalid") });
     }
     setSaving(true);
     setMessage(null);
@@ -351,6 +356,7 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
         fuelType: fuelType || null,
         color: color.trim() || null,
         notes: notes.trim() || null,
+        speedLimitKmh: speedLimitNumber,
       });
       setMessage({ ok: true, text: t("vehicleProfile.saved") });
       onSaved();
@@ -409,6 +415,22 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
           </select>
         </div>
         {field("vp-color", t("vehicleProfile.color"), color, setColor, { max: 30 })}
+        <div>
+          <label className={LABEL} htmlFor="vp-speed-limit">
+            {t("vehicleProfile.speedLimit")}
+          </label>
+          <input
+            id="vp-speed-limit"
+            value={speedLimit}
+            onChange={(e) => setSpeedLimit(e.target.value)}
+            disabled={!canEdit}
+            maxLength={3}
+            inputMode="numeric"
+            placeholder="80"
+            className={`${INPUT} disabled:opacity-70`}
+          />
+          <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">{t("vehicleProfile.speedLimitHint")}</p>
+        </div>
       </div>
 
       <div className="mt-3">

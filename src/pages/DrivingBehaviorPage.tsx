@@ -205,6 +205,7 @@ export function DrivingBehaviorPage() {
             className="field-input w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white"
           />
           km/h
+          <span className="text-xs text-slate-400 dark:text-slate-500">· {t("driving.speedLimitOwn")}</span>
         </label>
       </div>
 
