@@ -59,6 +59,7 @@ export function usePlayback(positions: Position[], resetKey: string) {
   return {
     playing,
     togglePlay: () => setPlaying((p) => !p),
+    play: () => setPlaying(true),
     stop: () => {
       setPlaying(false);
       seek(0);

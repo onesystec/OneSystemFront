@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ColorScheme, InfoWindow, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
+import { ColorScheme, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
 import { Box, Crosshair, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
-import { INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
+import { INCIDENT_LABELS, type Incident } from "../../lib/drivingBehavior";
+import { IncidentCard } from "./IncidentCard";
 import { incidentPinUrl, PIN_HEIGHT, PIN_WIDTH } from "../../lib/incidentPins";
 import {
   AHEAD_PX,
@@ -22,7 +23,6 @@ import { getPlaybackIcon, getRouteEndIcon, getTollIcon } from "../../lib/markerI
 import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
 import type { Position, Trip } from "../../lib/types";
-import { formatDateTime } from "../../lib/time";
 
 interface HistoryMapViewProps {
   positions: Position[];
@@ -40,6 +40,8 @@ interface HistoryMapViewProps {
   onToggleFullscreen?: () => void;
   /** Called when a pin is opened, so playback can jump to that moment. */
   onIncidentSelect?: (incident: Incident) => void;
+  /** Play the moments leading to an event again. */
+  onReplay?: (incident: Incident) => void;
   /** The trip opened in the list: drawn over the route. `tripSignal` goes up with every choice, and the map frames the trip. */
   activeTrip?: Trip | null;
   tripSignal?: number;
@@ -216,6 +218,9 @@ function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onU
   return null;
 }
 
+/** Under this width the event card takes the whole bottom of the map. */
+const NARROW_MAP_PX = 640;
+
 /** Room kept around what is framed, clear of the map's buttons. */
 const FRAME = { top: 72, right: 72, bottom: 64, left: 40 };
 
@@ -239,13 +244,16 @@ function MapReady({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-/** Goes to an incident chosen from a list. */
-function IncidentFocus({ incident }: { incident: Incident | null }) {
+/** Brings the event whose card is open into view: closer when it was chosen from a list, and on a narrow map above the card. */
+function IncidentFocus({ incident, closer }: { incident: Incident | null; closer: boolean }) {
   const map = useMap();
   useEffect(() => {
     if (!map || !incident) return;
-    map.panTo({ lat: incident.lat, lng: incident.lng });
-    if ((map.getZoom() ?? 0) < 15) map.setZoom(15);
+    map.setCenter({ lat: incident.lat, lng: incident.lng });
+    if (closer && (map.getZoom() ?? 0) < 15) map.setZoom(15);
+    if (map.getDiv().clientWidth < NARROW_MAP_PX) map.panBy(0, map.getDiv().clientHeight * 0.28);
+    // Only another event moves the map again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, incident]);
   return null;
 }
@@ -274,6 +282,7 @@ export function HistoryMapView({
   incidents = [],
   tolls = [],
   onIncidentSelect,
+  onReplay,
   fullscreen = false,
   onToggleFullscreen,
   activeTrip = null,
@@ -283,7 +292,7 @@ export function HistoryMapView({
 }: HistoryMapViewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const { theme } = useTheme();
-  const { t, locale } = useLanguage();
+  const { t } = useLanguage();
   const [follow, setFollow] = useState(!frame);
   const [fitSignal, setFitSignal] = useState(frame ? 1 : 0);
   const [mode, setMode] = useState<Mode>(readMode);
@@ -389,7 +398,7 @@ export function HistoryMapView({
 
         {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
         <TripFocus path={activePath} signal={tripSignal} />
-        <IncidentFocus incident={focusIncident} />
+        <IncidentFocus incident={openIncident} closer={openIncident === focusIncident} />
 
         {positions.length > 1 && (
           <>
@@ -421,32 +430,19 @@ export function HistoryMapView({
             title={t(INCIDENT_LABELS[incident.type])}
             zIndex={10}
             onClick={() => {
+              setFollow(false);
+              setFramed(false);
               setOpenIncident(incident);
               onIncidentSelect?.(incident);
             }}
           />
         ))}
 
-        {openIncident && (
-          <InfoWindow
-            position={{ lat: openIncident.lat, lng: openIncident.lng }}
-            pixelOffset={[0, -PIN_HEIGHT]}
-            onCloseClick={() => setOpenIncident(null)}
-          >
-            <div className="text-slate-900">
-              <p className="text-sm font-semibold">{t(INCIDENT_LABELS[openIncident.type])}</p>
-              <p className="text-xs">{incidentDetail(t, openIncident)}</p>
-              <p className="text-xs text-slate-500">
-                {formatDateTime(openIncident.ts, locale, { dateStyle: "short", timeStyle: "short" })}
-              </p>
-            </div>
-          </InfoWindow>
-        )}
 
         {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
       </Map>
       <MapVignette />
-      <MapHud compact side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+      <MapHud compact side="right" traffic={false} className={`top-1/2 right-3 -translate-y-1/2 ${openIncident ? "max-sm:hidden" : ""}`} fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
       {/* The glass class sets its own position, so the placing is on wrappers. */}
       <div className="absolute top-3 left-3 z-10">
         <div className="glass-bubble flex rounded-full p-1">
@@ -460,8 +456,28 @@ export function HistoryMapView({
           </button>
         </div>
       </div>
+      {/* What a pin opens: a card of ours at the foot of the map (Google's own window cuts it short on a small map), above Google's logo. */}
+      {openIncident && (
+        <div className="pointer-events-none absolute inset-x-2 top-14 bottom-7 z-20 flex flex-col justify-end sm:right-auto sm:left-3 sm:w-72">
+          <div className="styled-scrollbar pointer-events-auto max-h-full overflow-y-auto">
+            <IncidentCard
+              incident={openIncident}
+              onClose={() => setOpenIncident(null)}
+              onReplay={
+                onReplay &&
+                ((incident) => {
+                  setOpenIncident(null);
+                  setFollow(true);
+                  setFramed(false);
+                  onReplay(incident);
+                })
+              }
+            />
+          </div>
+        </div>
+      )}
       {/* Only what is useful right now, in the middle of the bottom edge: Google's logo and credits keep their corners. */}
-      {(showFullRoute || !follow) && (
+      {!openIncident && (showFullRoute || !follow) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-3">
           {showFullRoute && (
             <button

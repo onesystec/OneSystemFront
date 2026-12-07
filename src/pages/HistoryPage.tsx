@@ -54,6 +54,7 @@ const shortDayLabel = (fromDay: Day, toDay: Day, locale: string) =>
 const DEFAULT_SPEED_LIMIT_KMH = 120;
 
 const TRIPS_KEY = "onesystem.history.trips";
+const REPLAY_LEAD_MS = 30_000;
 
 /** The column of trips is there from the start until the person folds it. */
 function readTripsOpen(): boolean {
@@ -128,6 +129,7 @@ function HistoryView({
   const {
     playing,
     togglePlay,
+    play,
     stop: handleStop,
     rate,
     setRate,
@@ -505,6 +507,11 @@ function HistoryView({
                 focusIncident={focusIncident}
                 incidents={activeIncidents.incidents}
                 onIncidentSelect={(incident) => seekTo(incident.ts)}
+                onReplay={(incident) => {
+                  // A few seconds before, to see how it came about.
+                  seekTo(new Date(new Date(incident.ts).getTime() - REPLAY_LEAD_MS).toISOString());
+                  play();
+                }}
               />
             </div>
           </div>
