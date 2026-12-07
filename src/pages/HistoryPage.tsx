@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { HistoryMapView } from "../components/history/HistoryMapView";
+import { MapsProvider } from "../components/MapsProvider";
 import { RangeCalendar, addDays, type Day } from "../components/history/RangeCalendar";
 import { PlaybackBar } from "../components/history/PlaybackBar";
 import { routeSummary } from "../lib/routeSummary";
@@ -438,7 +439,8 @@ function HistoryView({
   // The route fills the screen. On a computer: the trips in their own column, the map beside it, and the summary, speed and playback along
   // the bottom. On a phone or a tablet: first the list of trips with the period's totals, and from it the map, large, with playback under it.
   // Nothing but the map's own few buttons goes over the map.
-  return (
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+  const page = (
     <div className="flex h-full flex-col overflow-y-auto">
       {/* The vehicle is already chosen: no list of fleets or plates here, just which one it is and a way back to choose another. */}
       {headerSlots.left && headerSlots.right && roomyBar ? (
@@ -581,6 +583,8 @@ function HistoryView({
       )}
     </div>
   );
+  // One Google provider around the whole screen: the map, and the lists that turn places into addresses (on a phone they come before the map).
+  return apiKey ? <MapsProvider apiKey={apiKey}>{page}</MapsProvider> : page;
 }
 
 /** Quick ways in, so the usual periods are one tap: each goes straight to the route. */

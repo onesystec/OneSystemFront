@@ -3,7 +3,6 @@ import { ColorScheme, InfoWindow, Map, Marker, Polyline, RenderingType, useMap }
 import { Box, Crosshair, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
-import { MapsProvider } from "../MapsProvider";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
 import { INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
@@ -353,147 +352,146 @@ export function HistoryMapView({
     }`;
   const showFullRoute = mode === "overview" && !framed;
 
+  // The Google provider is the page's (HistoryPage): the list of trips beside or before the map asks it for addresses too.
   return (
-    <MapsProvider apiKey={apiKey}>
-      <div className="relative h-full">
-        <Map
-          key={theme}
-          className="h-full"
-          defaultCenter={{ lat: center.lat, lng: center.lng }}
-          defaultZoom={14}
-          defaultTilt={prefersThreeD() ? PRO_TILT : 0}
-          gestureHandling="greedy"
-          // None of Google's buttons: the map's own glass column (MapHud) does layers, 3D, zoom and full screen.
-          disableDefaultUI
-          // Turning and tilting are done with the hand (two fingers, or Shift and drag): there are no buttons for them.
-          headingInteractionEnabled
-          tiltInteractionEnabled
-          mapId={MAP_ID}
-          renderingType={RenderingType.VECTOR}
-          colorScheme={theme === "dark" ? ColorScheme.DARK : ColorScheme.LIGHT}
-        >
-          <MapReady onReady={markReady} />
-          <MapResizeOnChange trigger={fullscreen} />
-          <MapCamera
-            positions={positions}
-            currentPosition={currentPosition}
-            currentIndex={currentIndex}
-            mode={mode}
-            follow={follow}
-            onUserMove={stopFollowing}
-            fitSignal={fitSignal}
-          />
+    <div className="relative h-full">
+      <Map
+        key={theme}
+        className="h-full"
+        defaultCenter={{ lat: center.lat, lng: center.lng }}
+        defaultZoom={14}
+        defaultTilt={prefersThreeD() ? PRO_TILT : 0}
+        gestureHandling="greedy"
+        // None of Google's buttons: the map's own glass column (MapHud) does layers, 3D, zoom and full screen.
+        disableDefaultUI
+        // Turning and tilting are done with the hand (two fingers, or Shift and drag): there are no buttons for them.
+        headingInteractionEnabled
+        tiltInteractionEnabled
+        mapId={MAP_ID}
+        renderingType={RenderingType.VECTOR}
+        colorScheme={theme === "dark" ? ColorScheme.DARK : ColorScheme.LIGHT}
+      >
+        <MapReady onReady={markReady} />
+        <MapResizeOnChange trigger={fullscreen} />
+        <MapCamera
+          positions={positions}
+          currentPosition={currentPosition}
+          currentIndex={currentIndex}
+          mode={mode}
+          follow={follow}
+          onUserMove={stopFollowing}
+          fitSignal={fitSignal}
+        />
 
-          {segments.map((segment, i) => (
-            <NeonLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
-          ))}
+        {segments.map((segment, i) => (
+          <NeonLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
+        ))}
 
-          {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
-          <TripFocus path={activePath} signal={tripSignal} />
-          <IncidentFocus incident={focusIncident} />
+        {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
+        <TripFocus path={activePath} signal={tripSignal} />
+        <IncidentFocus incident={focusIncident} />
 
-          {positions.length > 1 && (
-            <>
-              <Marker position={{ lat: positions[0]!.lat, lng: positions[0]!.lng }} icon={getRouteEndIcon("start")} title={t("history.mapStart")} zIndex={5} />
-              <Marker
-                position={{ lat: positions[positions.length - 1]!.lat, lng: positions[positions.length - 1]!.lng }}
-                icon={getRouteEndIcon("end")}
-                title={t("history.mapEnd")}
-                zIndex={5}
-              />
-            </>
-          )}
-
-          {tolls.map((toll, i) => (
+        {positions.length > 1 && (
+          <>
+            <Marker position={{ lat: positions[0]!.lat, lng: positions[0]!.lng }} icon={getRouteEndIcon("start")} title={t("history.mapStart")} zIndex={5} />
             <Marker
-              key={`toll-${i}`}
-              position={{ lat: toll.lat, lng: toll.lng }}
-              icon={getTollIcon(toll.kind, toll.toll, toll.doubtful)}
-              title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}${toll.doubtful ? ` (${t("history.tollDoubtShort")})` : ""}`}
-              zIndex={6}
+              position={{ lat: positions[positions.length - 1]!.lat, lng: positions[positions.length - 1]!.lng }}
+              icon={getRouteEndIcon("end")}
+              title={t("history.mapEnd")}
+              zIndex={5}
             />
-          ))}
-
-          {incidents.map((incident, i) => (
-            <Marker
-              key={`${incident.type}-${incident.ts}-${i}`}
-              position={{ lat: incident.lat, lng: incident.lng }}
-              icon={incidentIcon(incident.type)}
-              title={t(INCIDENT_LABELS[incident.type])}
-              zIndex={10}
-              onClick={() => {
-                setOpenIncident(incident);
-                onIncidentSelect?.(incident);
-              }}
-            />
-          ))}
-
-          {openIncident && (
-            <InfoWindow
-              position={{ lat: openIncident.lat, lng: openIncident.lng }}
-              pixelOffset={[0, -PIN_HEIGHT]}
-              onCloseClick={() => setOpenIncident(null)}
-            >
-              <div className="text-slate-900">
-                <p className="text-sm font-semibold">{t(INCIDENT_LABELS[openIncident.type])}</p>
-                <p className="text-xs">{incidentDetail(t, openIncident)}</p>
-                <p className="text-xs text-slate-500">
-                  {formatDateTime(openIncident.ts, locale, { dateStyle: "short", timeStyle: "short" })}
-                </p>
-              </div>
-            </InfoWindow>
-          )}
-
-          {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
-        </Map>
-        <MapVignette />
-        <MapHud compact side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
-        {/* The glass class sets its own position, so the placing is on wrappers. */}
-        <div className="absolute top-3 left-3 z-10">
-          <div className="glass-bubble flex rounded-full p-1">
-            <button type="button" aria-pressed={mode === "overview"} className={viewClass(mode === "overview")} onClick={() => chooseMode("overview")}>
-              <MapIcon className="h-3.5 w-3.5" />
-              {t("history.mapOverview")}
-            </button>
-            <button type="button" aria-pressed={mode === "drive"} className={viewClass(mode === "drive")} onClick={() => chooseMode("drive")}>
-              <Box className="h-3.5 w-3.5" />
-              {t("history.mapDrive")}
-            </button>
-          </div>
-        </div>
-        {/* Only what is useful right now, in the middle of the bottom edge: Google's logo and credits keep their corners. */}
-        {(showFullRoute || !follow) && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-3">
-            {showFullRoute && (
-              <button
-                type="button"
-                className={actionClass}
-                onClick={() => {
-                  setFollow(false);
-                  setFramed(true);
-                  setFitSignal((n) => n + 1);
-                }}
-              >
-                <Route className="h-3.5 w-3.5" />
-                {t("history.mapFullRoute")}
-              </button>
-            )}
-            {!follow && (
-              <button
-                type="button"
-                className={actionClass}
-                onClick={() => {
-                  setFollow(true);
-                  setFramed(false);
-                }}
-              >
-                <Crosshair className="h-3.5 w-3.5" />
-                {t("history.mapFollow")}
-              </button>
-            )}
-          </div>
+          </>
         )}
+
+        {tolls.map((toll, i) => (
+          <Marker
+            key={`toll-${i}`}
+            position={{ lat: toll.lat, lng: toll.lng }}
+            icon={getTollIcon(toll.kind, toll.toll, toll.doubtful)}
+            title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}${toll.doubtful ? ` (${t("history.tollDoubtShort")})` : ""}`}
+            zIndex={6}
+          />
+        ))}
+
+        {incidents.map((incident, i) => (
+          <Marker
+            key={`${incident.type}-${incident.ts}-${i}`}
+            position={{ lat: incident.lat, lng: incident.lng }}
+            icon={incidentIcon(incident.type)}
+            title={t(INCIDENT_LABELS[incident.type])}
+            zIndex={10}
+            onClick={() => {
+              setOpenIncident(incident);
+              onIncidentSelect?.(incident);
+            }}
+          />
+        ))}
+
+        {openIncident && (
+          <InfoWindow
+            position={{ lat: openIncident.lat, lng: openIncident.lng }}
+            pixelOffset={[0, -PIN_HEIGHT]}
+            onCloseClick={() => setOpenIncident(null)}
+          >
+            <div className="text-slate-900">
+              <p className="text-sm font-semibold">{t(INCIDENT_LABELS[openIncident.type])}</p>
+              <p className="text-xs">{incidentDetail(t, openIncident)}</p>
+              <p className="text-xs text-slate-500">
+                {formatDateTime(openIncident.ts, locale, { dateStyle: "short", timeStyle: "short" })}
+              </p>
+            </div>
+          </InfoWindow>
+        )}
+
+        {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
+      </Map>
+      <MapVignette />
+      <MapHud compact side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+      {/* The glass class sets its own position, so the placing is on wrappers. */}
+      <div className="absolute top-3 left-3 z-10">
+        <div className="glass-bubble flex rounded-full p-1">
+          <button type="button" aria-pressed={mode === "overview"} className={viewClass(mode === "overview")} onClick={() => chooseMode("overview")}>
+            <MapIcon className="h-3.5 w-3.5" />
+            {t("history.mapOverview")}
+          </button>
+          <button type="button" aria-pressed={mode === "drive"} className={viewClass(mode === "drive")} onClick={() => chooseMode("drive")}>
+            <Box className="h-3.5 w-3.5" />
+            {t("history.mapDrive")}
+          </button>
+        </div>
       </div>
-    </MapsProvider>
+      {/* Only what is useful right now, in the middle of the bottom edge: Google's logo and credits keep their corners. */}
+      {(showFullRoute || !follow) && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-3">
+          {showFullRoute && (
+            <button
+              type="button"
+              className={actionClass}
+              onClick={() => {
+                setFollow(false);
+                setFramed(true);
+                setFitSignal((n) => n + 1);
+              }}
+            >
+              <Route className="h-3.5 w-3.5" />
+              {t("history.mapFullRoute")}
+            </button>
+          )}
+          {!follow && (
+            <button
+              type="button"
+              className={actionClass}
+              onClick={() => {
+                setFollow(true);
+                setFramed(false);
+              }}
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              {t("history.mapFollow")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
