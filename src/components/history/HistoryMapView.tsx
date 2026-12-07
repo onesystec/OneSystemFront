@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ColorScheme, InfoWindow, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
-import { Box, Crosshair, ListOrdered, Map as MapIcon, Route } from "lucide-react";
+import { Box, Crosshair, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
 import { MapsProvider } from "../MapsProvider";
-import { TripsPanel, type TripEvent } from "./TripsPanel";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
 import { INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
@@ -42,15 +41,11 @@ interface HistoryMapViewProps {
   onToggleFullscreen?: () => void;
   /** Called when a pin is opened, so playback can jump to that moment. */
   onIncidentSelect?: (incident: Incident) => void;
-  /** The trips of the period, listed beside the route; the one opened is drawn over it and the map frames it. */
-  trips?: Trip[];
-  activeTripIndex?: number | null;
-  onSelectTrip?: (trip: Trip) => void;
-  /** What happened in the opened trip, listed under it; choosing one goes to its moment and place. */
-  tripEvents?: TripEvent[];
-  tripEventsLoading?: boolean;
-  tripEventsFailed?: boolean;
-  onSelectTripEvent?: (event: TripEvent) => void;
+  /** The trip opened in the list: drawn over the route. `tripSignal` goes up with every choice, and the map frames the trip. */
+  activeTrip?: Trip | null;
+  tripSignal?: number;
+  /** Open on the whole of the route given (and again whenever it changes) instead of following the vehicle from its start. */
+  frame?: boolean;
   /** An incident to open on the map (chosen from a list): its pin's window opens and the map goes there. */
   focusIncident?: Incident | null;
 }
@@ -117,8 +112,6 @@ interface MapCameraProps {
   follow: boolean;
   onUserMove: () => void;
   fitSignal: number;
-  /** The list of trips covers the left of the map: the whole route is framed beside it. */
-  listOpen: boolean;
 }
 
 /** The heading of a report: its own while moving, otherwise the one of the next stretch driven (a vehicle waiting to set
@@ -135,7 +128,7 @@ function headingAt(positions: Position[], current: Position, index: number): num
  * every playback tick and makes it impossible to look around. In "overview" the map follows the vehicle over the whole
  * route; in "drive" the camera sits behind it, tilted and turned to its heading. Either way, the moment the person drags or
  * zooms, following stops and the map stays wherever they put it. */
-function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onUserMove, fitSignal, listOpen }: MapCameraProps) {
+function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onUserMove, fitSignal }: MapCameraProps) {
   const map = useMap();
   const lastHeading = useRef(0);
   const target = useRef<CameraTarget | null>(null);
@@ -218,25 +211,14 @@ function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onU
     const bounds = new google.maps.LatLngBounds();
     for (const p of positions) bounds.extend({ lat: p.lat, lng: p.lng });
     // The whole route, keeping the 3D tilt: the far end just lies further back.
-    fitBoundsKeepingView(map, bounds, { top: 72, right: 72, bottom: 40, left: listOpen ? 340 : 40 });
-    // Opening or closing the list does not frame the map again by itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    fitBoundsKeepingView(map, bounds, FRAME);
   }, [map, fitSignal, positions]);
 
   return null;
 }
 
-const TRIPS_KEY = "onesystem.history.trips";
-
-/** On a computer the list of trips is there from the start (there is room beside the route) until the person closes it; on a phone it is asked for. */
-function readTripsOpen(): boolean {
-  if (!window.matchMedia("(min-width: 1024px)").matches) return false;
-  try {
-    return localStorage.getItem(TRIPS_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
+/** Room kept around what is framed, clear of the map's buttons. */
+const FRAME = { top: 72, right: 72, bottom: 64, left: 40 };
 
 /** The reports of a trip, in order (the route is already oldest to newest). */
 function tripPath(positions: Position[], trip: Trip): google.maps.LatLngLiteral[] {
@@ -246,6 +228,16 @@ function tripPath(positions: Position[], trip: Trip): google.maps.LatLngLiteral[
     const at = new Date(p.ts).getTime();
     return at >= start && at <= end;
   }).map((p) => ({ lat: p.lat, lng: p.lng }));
+}
+
+/** Says when the map exists. The markers' icons need Google's library: drawn before it has loaded they come out as plain red pins, and
+ * nothing else would draw them again. */
+function MapReady({ onReady }: { onReady: () => void }) {
+  const map = useMap();
+  useEffect(() => {
+    if (map) onReady();
+  }, [map, onReady]);
+  return null;
 }
 
 /** Goes to an incident chosen from a list. */
@@ -259,15 +251,15 @@ function IncidentFocus({ incident }: { incident: Incident | null }) {
   return null;
 }
 
-/** Frames the trip that was opened (keeping the 3D tilt), leaving room for the list when it is open. */
-function TripFocus({ path, signal, listOpen }: { path: google.maps.LatLngLiteral[]; signal: number; listOpen: boolean }) {
+/** Frames the trip that was opened (keeping the 3D tilt). */
+function TripFocus({ path, signal }: { path: google.maps.LatLngLiteral[]; signal: number }) {
   const map = useMap();
   useEffect(() => {
     if (!map || signal === 0 || path.length === 0) return;
     const bounds = new google.maps.LatLngBounds();
     for (const point of path) bounds.extend(point);
-    fitBoundsKeepingView(map, bounds, { top: 72, right: 72, bottom: 40, left: listOpen ? 340 : 40 });
-    // Only a new choice frames the map again, not the list opening or the route being redrawn.
+    fitBoundsKeepingView(map, bounds, FRAME);
+    // Only a new choice frames the map again, not the route being redrawn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, signal]);
   return null;
@@ -285,24 +277,29 @@ export function HistoryMapView({
   onIncidentSelect,
   fullscreen = false,
   onToggleFullscreen,
-  trips = [],
-  activeTripIndex = null,
-  onSelectTrip,
-  tripEvents = [],
-  tripEventsLoading = false,
-  tripEventsFailed = false,
-  onSelectTripEvent,
+  activeTrip = null,
+  tripSignal = 0,
+  frame = false,
   focusIncident = null,
 }: HistoryMapViewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const { theme } = useTheme();
   const { t, locale } = useLanguage();
-  const [follow, setFollow] = useState(true);
-  const [fitSignal, setFitSignal] = useState(0);
+  const [follow, setFollow] = useState(!frame);
+  const [fitSignal, setFitSignal] = useState(frame ? 1 : 0);
   const [mode, setMode] = useState<Mode>(readMode);
+  const [, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
-  const [tripsOpen, setTripsOpen] = useState(readTripsOpen);
-  const [tripSignal, setTripSignal] = useState(0);
+  /** The whole route is on screen as framed: the button that frames it has nothing to do until the map moves. */
+  const [framed, setFramed] = useState(frame);
+  // A trip chosen in the list takes the camera: stop following, in the same render that moves playback to it.
+  const [seenSignal, setSeenSignal] = useState(tripSignal);
+  if (tripSignal !== seenSignal) {
+    setSeenSignal(tripSignal);
+    setFollow(false);
+    setFramed(false);
+  }
 
   // Another vehicle or period brings other events: a pin left open would point at nothing.
   useEffect(() => setOpenIncident(null), [incidents]);
@@ -313,8 +310,14 @@ export function HistoryMapView({
     }
   }, [focusIncident]);
 
-  // A different vehicle or period starts over, following the vehicle.
-  useEffect(() => setFollow(true), [positions]);
+  // A different route (vehicle, period or trip) starts over: following the vehicle, or on the whole of it.
+  const lastRoute = useRef(positions);
+  useEffect(() => {
+    if (lastRoute.current === positions) return;
+    lastRoute.current = positions;
+    setFollow(!frame);
+    setFramed(frame);
+  }, [positions, frame]);
 
   if (!apiKey) {
     return (
@@ -325,37 +328,34 @@ export function HistoryMapView({
   }
 
   const segments = buildRouteSegments(positions, speedLimit);
-  const activeTrip = trips.find((trip) => trip.index === activeTripIndex) ?? null;
   const activePath = activeTrip ? tripPath(positions, activeTrip) : [];
   const center = currentPosition ?? positions[0]!;
 
-  const stopFollowing = () => setFollow(false);
-  function showTrips(open: boolean) {
-    setTripsOpen(open);
-    if (!window.matchMedia("(min-width: 1024px)").matches) return;
-    try {
-      localStorage.setItem(TRIPS_KEY, open ? "1" : "0");
-    } catch {
-      // not remembered, that is all
-    }
-  }
+  const stopFollowing = () => {
+    setFollow(false);
+    setFramed(false);
+  };
   function chooseMode(next: Mode) {
     setMode(next);
     setFollow(true);
+    setFramed(false);
     try {
       localStorage.setItem(MODE_KEY, next);
     } catch {
       // not remembered, that is all
     }
   }
-  const buttonClass = (active = false) =>
-    `glass-bubble flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
-      active ? "text-blue-600 ring-2 ring-blue-400/50 dark:text-sky-300 dark:ring-sky-400/40" : "text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+  const actionClass =
+    "glass-bubble pointer-events-auto flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-200 dark:hover:text-white";
+  const viewClass = (active: boolean) =>
+    `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+      active ? "bg-blue-600 text-white" : "text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
     }`;
+  const showFullRoute = mode === "overview" && !framed;
 
   return (
     <MapsProvider apiKey={apiKey}>
-      <div className="relative h-full [container-type:size]">
+      <div className="relative h-full">
         <Map
           key={theme}
           className="h-full"
@@ -363,12 +363,16 @@ export function HistoryMapView({
           defaultZoom={14}
           defaultTilt={prefersThreeD() ? PRO_TILT : 0}
           gestureHandling="greedy"
-          // None of Google's buttons: the map's own glass column (MapHud) does 3D, turning, north, zoom and full screen.
+          // None of Google's buttons: the map's own glass column (MapHud) does layers, 3D, zoom and full screen.
           disableDefaultUI
+          // Turning and tilting are done with the hand (two fingers, or Shift and drag): there are no buttons for them.
+          headingInteractionEnabled
+          tiltInteractionEnabled
           mapId={MAP_ID}
           renderingType={RenderingType.VECTOR}
           colorScheme={theme === "dark" ? ColorScheme.DARK : ColorScheme.LIGHT}
         >
+          <MapReady onReady={markReady} />
           <MapResizeOnChange trigger={fullscreen} />
           <MapCamera
             positions={positions}
@@ -378,7 +382,6 @@ export function HistoryMapView({
             follow={follow}
             onUserMove={stopFollowing}
             fitSignal={fitSignal}
-            listOpen={tripsOpen && window.matchMedia("(min-width: 640px)").matches}
           />
 
           {segments.map((segment, i) => (
@@ -386,7 +389,7 @@ export function HistoryMapView({
           ))}
 
           {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
-          <TripFocus path={activePath} signal={tripSignal} listOpen={tripsOpen} />
+          <TripFocus path={activePath} signal={tripSignal} />
           <IncidentFocus incident={focusIncident} />
 
           {positions.length > 1 && (
@@ -444,58 +447,52 @@ export function HistoryMapView({
           {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
         </Map>
         <MapVignette />
-        {tripsOpen && (
-          <TripsPanel
-            trips={trips}
-            activeIndex={activeTripIndex}
-            events={tripEvents}
-            eventsLoading={tripEventsLoading}
-            eventsFailed={tripEventsFailed}
-            onSelectEvent={(event) => onSelectTripEvent?.(event)}
-            onClose={() => showTrips(false)}
-            onSelect={(trip) => {
-              setFollow(false);
-              onSelectTrip?.(trip);
-              setTripSignal((n) => n + 1);
-            }}
-          />
-        )}
-        <MapHud side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
-        <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pr-16">
-          <button type="button" className={buttonClass(mode === "overview")} onClick={() => chooseMode("overview")}>
-            <MapIcon className="h-3.5 w-3.5" />
-            {t("history.mapOverview")}
-          </button>
-          <button type="button" className={buttonClass(mode === "drive")} onClick={() => chooseMode("drive")}>
-            <Box className="h-3.5 w-3.5" />
-            {t("history.mapDrive")}
-          </button>
-          {mode === "overview" && (
-            <button
-              type="button"
-              className={buttonClass()}
-              onClick={() => {
-                setFollow(false);
-                setFitSignal((n) => n + 1);
-              }}
-            >
-              <Route className="h-3.5 w-3.5" />
-              {t("history.mapFullRoute")}
+        <MapHud compact side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        {/* The glass class sets its own position, so the placing is on wrappers. */}
+        <div className="absolute top-3 left-3 z-10">
+          <div className="glass-bubble flex rounded-full p-1">
+            <button type="button" aria-pressed={mode === "overview"} className={viewClass(mode === "overview")} onClick={() => chooseMode("overview")}>
+              <MapIcon className="h-3.5 w-3.5" />
+              {t("history.mapOverview")}
             </button>
-          )}
-          {trips.length > 0 && (
-            <button type="button" className={buttonClass(tripsOpen)} onClick={() => showTrips(!tripsOpen)}>
-              <ListOrdered className="h-3.5 w-3.5" />
-              {t("history.trips", { count: trips.length })}
+            <button type="button" aria-pressed={mode === "drive"} className={viewClass(mode === "drive")} onClick={() => chooseMode("drive")}>
+              <Box className="h-3.5 w-3.5" />
+              {t("history.mapDrive")}
             </button>
-          )}
-          {!follow && (
-            <button type="button" className={buttonClass()} onClick={() => setFollow(true)}>
-              <Crosshair className="h-3.5 w-3.5" />
-              {t("history.mapFollow")}
-            </button>
-          )}
+          </div>
         </div>
+        {/* Only what is useful right now, in the middle of the bottom edge: Google's logo and credits keep their corners. */}
+        {(showFullRoute || !follow) && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-3">
+            {showFullRoute && (
+              <button
+                type="button"
+                className={actionClass}
+                onClick={() => {
+                  setFollow(false);
+                  setFramed(true);
+                  setFitSignal((n) => n + 1);
+                }}
+              >
+                <Route className="h-3.5 w-3.5" />
+                {t("history.mapFullRoute")}
+              </button>
+            )}
+            {!follow && (
+              <button
+                type="button"
+                className={actionClass}
+                onClick={() => {
+                  setFollow(true);
+                  setFramed(false);
+                }}
+              >
+                <Crosshair className="h-3.5 w-3.5" />
+                {t("history.mapFollow")}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </MapsProvider>
   );

@@ -19,6 +19,8 @@ interface PlaybackBarProps {
   speedLimit: Limits;
   onSpeedLimitChange: (limit: number) => void;
   currentTs: string | null;
+  /** On a phone the bar is split: "main" is the one row always under the map (play, speed, time, slider), "options" the rest. */
+  part?: "all" | "main" | "options";
 }
 
 export function PlaybackBar({
@@ -34,51 +36,52 @@ export function PlaybackBar({
   speedLimit,
   onSpeedLimitChange,
   currentTs,
+  part = "all",
 }: PlaybackBarProps) {
   const { t, locale } = useLanguage();
   const overLimit = isOver(currentSpeed, speedLimit, currentIndex);
   const roadLimit = typeof speedLimit === "number" ? null : limitAt(speedLimit, currentIndex);
 
-  return (
-    // Stacked: the bar lives in a narrow card (beside the map on a laptop, under it on a phone).
-    <div className="flex flex-col gap-3">
-      <div className="flex shrink-0 items-center gap-3">
-        <button
-          onClick={onTogglePlay}
-          className="brand-button flex h-11 w-11 items-center justify-center rounded-full"
-          aria-label={playing ? t("playback.pause") : t("playback.play")}
-        >
-          {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
-        </button>
-        <button
-          onClick={onStop}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-400 dark:hover:bg-white/20"
-          aria-label={t("playback.stop")}
-        >
-          <Square className="h-4 w-4" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <p
-            className={`text-2xl font-bold tabular-nums ${overLimit ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"}`}
-          >
-            {Math.round(currentSpeed)}
-            <span className="ml-1 text-sm font-medium text-slate-400 dark:text-slate-500">km/h</span>
-          </p>
-          <p className="text-xs text-slate-400 tabular-nums dark:text-slate-500">
-            {currentTs ? formatTime(currentTs, locale, true) : "--:--:--"}
-          </p>
-        </div>
-      </div>
-
-      <input
-        type="range"
-        min={0}
-        max={Math.max(total - 1, 0)}
-        value={currentIndex}
-        onChange={(e) => onSeek(Number(e.target.value))}
-        className="brand-range h-1.5 w-full flex-1 cursor-pointer rounded-full"
-      />
-
+  const playButton = (
+    <button
+      onClick={onTogglePlay}
+      className="brand-button flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+      aria-label={playing ? t("playback.pause") : t("playback.play")}
+    >
+      {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
+    </button>
+  );
+  const stopButton = (
+    <button
+      onClick={onStop}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-400 dark:hover:bg-white/20"
+      aria-label={t("playback.stop")}
+    >
+      <Square className="h-4 w-4" />
+    </button>
+  );
+  const readout = (size: string) => (
+    <>
+      <p className={`${size} font-bold tabular-nums ${overLimit ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"}`}>
+        {Math.round(currentSpeed)}
+        <span className="ml-1 text-sm font-medium text-slate-400 dark:text-slate-500">km/h</span>
+      </p>
+      <p className="text-xs text-slate-400 tabular-nums dark:text-slate-500">{currentTs ? formatTime(currentTs, locale, true) : "--:--:--"}</p>
+    </>
+  );
+  const slider = (
+    <input
+      type="range"
+      min={0}
+      max={Math.max(total - 1, 0)}
+      value={currentIndex}
+      onChange={(e) => onSeek(Number(e.target.value))}
+      aria-label={t("playback.position")}
+      className="brand-range h-1.5 w-full flex-1 cursor-pointer rounded-full"
+    />
+  );
+  const options = (
+    <>
       <div className="flex shrink-0 flex-wrap items-center gap-1" role="group" aria-label={t("playback.speed")}>
         {PLAYBACK_RATES.map((r) => (
           <button
@@ -116,6 +119,39 @@ export function PlaybackBar({
           <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{roadLimit === null ? "—" : `${roadLimit} km/h`}</span>
         </p>
       )}
+    </>
+  );
+
+  if (part === "main") {
+    return (
+      <div className="flex items-center gap-3">
+        {playButton}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-2">{readout("text-base")}</div>
+          {slider}
+        </div>
+      </div>
+    );
+  }
+  if (part === "options") {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        {stopButton}
+        {options}
+      </div>
+    );
+  }
+
+  return (
+    // Stacked: the bar lives in a narrow card under the map.
+    <div className="flex flex-col gap-3">
+      <div className="flex shrink-0 items-center gap-3">
+        {playButton}
+        {stopButton}
+        <div className="min-w-0 flex-1">{readout("text-2xl")}</div>
+      </div>
+      {slider}
+      {options}
     </div>
   );
 }

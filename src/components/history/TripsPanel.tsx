@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, MapPin, X } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../hooks/useAddress";
 import { useLanguage, useT } from "../../i18n";
@@ -107,8 +107,8 @@ function EventRow({ event, onSelect }: { event: TripEvent; onSelect: () => void 
   );
 }
 
-/** Under the opened trip: its events, or why there are none yet. */
-function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]; loading: boolean; failed: boolean; onSelect: (event: TripEvent) => void }) {
+/** The events of a trip, or why there are none yet. */
+export function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]; loading: boolean; failed: boolean; onSelect: (event: TripEvent) => void }) {
   const t = useT();
   return (
     <div className="mx-2 mb-1 border-l-2 border-blue-400/40 pl-2">
@@ -127,23 +127,25 @@ function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]
 }
 
 /**
- * The trips of the period beside the route, newest day first (like the rest of the list, newest trip first within a day): when each began
- * and ended, how long and how far, the stops between them and where they started and ended. A trip opens on the map and in playback, and shows what happened in it.
+ * The trips of the period, newest day first (like the rest of the list, newest trip first within a day): when each began and ended, how long
+ * and how far, the stops between them and where they started and ended. A trip opens on the map and in playback, and shows what happened in it.
+ * It scrolls inside whatever holds it: the column beside the map on a computer, the tab under it on a phone.
  */
-export function TripsPanel({
+export function TripsList({
   trips,
   activeIndex,
   onSelect,
-  onClose,
   events,
   eventsLoading,
   eventsFailed,
   onSelectEvent,
+  expand = true,
 }: {
+  /** Whether the chosen trip shows its events under it (not on a phone, where the trip opens on a screen of its own). */
+  expand?: boolean;
   trips: Trip[];
   activeIndex: number | null;
   onSelect: (trip: Trip) => void;
-  onClose: () => void;
   /** What happened in the opened trip. */
   events: TripEvent[];
   eventsLoading: boolean;
@@ -170,46 +172,74 @@ export function TripsPanel({
   }, [trips]);
 
   return (
-    // The glass class sets its own position, so the placing is on a wrapper.
-    <div className="absolute inset-x-2 bottom-2 z-20 flex max-h-[68%] sm:inset-x-auto sm:top-14 sm:bottom-auto sm:left-3 sm:max-h-[calc(100%-4.5rem)] sm:w-[19rem]">
-      <div className="glass flex min-h-0 w-full flex-col rounded-2xl">
+    <div className="styled-scrollbar min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+      {days.map((group) => (
+        <section key={group.day} className="mb-1">
+          <p className="sticky top-0 z-[1] flex items-center justify-between rounded-lg bg-white/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase backdrop-blur dark:bg-[#111729]/80 dark:text-slate-400">
+            <span>{formatDateTime(`${group.day}T12:00:00Z`, locale, { weekday: "short", day: "numeric", month: "short" })}</span>
+            <span className="font-medium normal-case tabular-nums">
+              {t("history.tripsDay", { count: group.trips.length, km: group.km.toFixed(1), time: formatDuration(group.durationS * 1000) })}
+            </span>
+          </p>
+          {group.trips.map((trip) => (
+            <div key={trip.index}>
+              <TripRow trip={trip} active={trip.index === activeIndex} onSelect={() => onSelect(trip)} />
+              {expand && trip.index === activeIndex && <TripEvents events={events} loading={eventsLoading} failed={eventsFailed} onSelect={onSelectEvent} />}
+              {trip.stoppedBeforeS !== null && fleetDayOf(trip.startedAt) === group.day && trip.index > 1 && trip.stoppedBeforeS >= 60 && (
+                <p className="flex items-center gap-1 px-4 py-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                  <Clock className="h-3 w-3" />
+                  {t("history.tripStopped", { time: formatDuration(trip.stoppedBeforeS * 1000) })}
+                </p>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+      {trips.length === 0 && (
+        <p className="flex items-center gap-1.5 px-3 py-4 text-xs text-slate-500 dark:text-slate-400">
+          <MapPin className="h-3.5 w-3.5" />
+          {t("history.tripsNone")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The trips in their own column beside the map, never over it. Folded, it leaves a thin strip to open it again and the map takes the width. */
+export function TripsColumn({ count, open, onToggle, children }: { count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const t = useT();
+  const frame = "shrink-0 border-r border-slate-200 bg-white dark:border-white/10 dark:bg-[#111729]";
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        title={t("history.tripsShow")}
+        aria-label={t("history.tripsShow")}
+        aria-expanded={false}
+        className={`flex w-11 flex-col items-center gap-3 py-3 text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white ${frame}`}
+      >
+        <ChevronRight className="h-4 w-4" />
+        <span className="rotate-180 text-xs font-semibold [writing-mode:vertical-rl]">{t("history.trips", { count })}</span>
+      </button>
+    );
+  }
+  return (
+    <div className={`flex min-h-0 w-[18rem] flex-col xl:w-[19rem] ${frame}`}>
       <div className="flex shrink-0 items-center justify-between px-3.5 py-2.5">
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.trips", { count: trips.length })}</p>
-        <button type="button" onClick={onClose} aria-label={t("common.close")} className="rounded-full p-1 text-slate-500 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:bg-white/10">
-          <X className="h-4 w-4" />
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.trips", { count })}</p>
+        <button
+          type="button"
+          onClick={onToggle}
+          title={t("history.tripsHide")}
+          aria-label={t("history.tripsHide")}
+          aria-expanded
+          className="rounded-full p-1 text-slate-500 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          <ChevronLeft className="h-4 w-4" />
         </button>
       </div>
-      <div className="styled-scrollbar min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-        {days.map((group) => (
-          <section key={group.day} className="mb-1">
-            <p className="sticky top-0 z-[1] flex items-center justify-between rounded-lg bg-white/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase backdrop-blur dark:bg-[#111729]/80 dark:text-slate-400">
-              <span>{formatDateTime(`${group.day}T12:00:00Z`, locale, { weekday: "short", day: "numeric", month: "short" })}</span>
-              <span className="font-medium normal-case tabular-nums">
-                {t("history.tripsDay", { count: group.trips.length, km: group.km.toFixed(1), time: formatDuration(group.durationS * 1000) })}
-              </span>
-            </p>
-            {group.trips.map((trip) => (
-              <div key={trip.index}>
-                <TripRow trip={trip} active={trip.index === activeIndex} onSelect={() => onSelect(trip)} />
-                {trip.index === activeIndex && <TripEvents events={events} loading={eventsLoading} failed={eventsFailed} onSelect={onSelectEvent} />}
-                {trip.stoppedBeforeS !== null && fleetDayOf(trip.startedAt) === group.day && trip.index > 1 && trip.stoppedBeforeS >= 60 && (
-                  <p className="flex items-center gap-1 px-4 py-0.5 text-[11px] text-slate-400 dark:text-slate-500">
-                    <Clock className="h-3 w-3" />
-                    {t("history.tripStopped", { time: formatDuration(trip.stoppedBeforeS * 1000) })}
-                  </p>
-                )}
-              </div>
-            ))}
-          </section>
-        ))}
-        {trips.length === 0 && (
-          <p className="flex items-center gap-1.5 px-3 py-4 text-xs text-slate-500 dark:text-slate-400">
-            <MapPin className="h-3.5 w-3.5" />
-            {t("history.tripsNone")}
-          </p>
-        )}
-      </div>
-      </div>
+      {children}
     </div>
   );
 }

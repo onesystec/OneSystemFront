@@ -26,10 +26,15 @@ export function usePlayback(positions: Position[], resetKey: string) {
     [positions.length, timeline],
   );
 
-  useEffect(() => {
+  // Rewound in the same render the key changes: a shorter route (one trip) must never be read at the place reached in the longer one.
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
     setPlaying(false);
-    clock.current = 0;
     setPlayhead({ index: 0, frac: 0 });
+  }
+  useEffect(() => {
+    clock.current = 0;
   }, [resetKey]);
 
   useEffect(() => {
@@ -60,7 +65,7 @@ export function usePlayback(positions: Position[], resetKey: string) {
     },
     rate,
     setRate,
-    index: playhead.index,
+    index: Math.min(playhead.index, Math.max(positions.length - 1, 0)),
     position,
     seek,
   };

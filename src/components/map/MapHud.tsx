@@ -28,9 +28,8 @@ export function useMapOrientation(): { heading: number; tilt: number } {
 /** A vehicle's heading as drawn on the screen of a map turned by `mapHeading`. */
 export const unrotated = (angle: number, mapHeading: number) => (((angle - mapHeading) % 360) + 360) % 360;
 
-/** Turning has its own gesture and the compass undoes it: these two go first on a phone, and on a map too short for the whole column
- * (a map says how tall it is with `[container-type:size]` around it). */
-const TURN_BUTTON = "hidden sm:flex [@container(max-height:420px)]:hidden!";
+/** Turning has its own gesture and the compass undoes it: these two go first on a phone. */
+const TURN_BUTTON = "hidden sm:flex";
 
 const BUTTON =
   "glass-bubble flex h-10 w-10 touch-manipulation items-center justify-center rounded-full text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-200 dark:hover:text-white";
@@ -88,7 +87,10 @@ export function MapHud({
   onToggleFullscreen,
   side = "left",
   traffic = true,
+  compact = false,
 }: {
+  /** Only what is needed: 3D moves into the layers menu, no turn buttons, the compass only while the map is turned, and no zoom on a phone. */
+  compact?: boolean;
   /** False on a past route: Google's traffic is the traffic of right now, which says nothing about that day. */
   traffic?: boolean;
   /** Which edge of the map the column is on: its little menu opens towards the middle. */
@@ -112,19 +114,28 @@ export function MapHud({
     animateCamera(map, threeD ? { tilt: 0, heading: 0 } : { tilt: PRO_TILT });
   };
   const fullLabel = fullscreen ? t("map.exitFullscreen") : t("map.fullscreen");
+  const turned = Math.abs(((heading + 540) % 360) - 180) > 1;
+  const menu = [
+    ...(compact ? [{ key: "3d", label: t("map.view3d"), on: threeD, pick: toggle3d }] : []),
+    { key: "satellite", label: t("map.satellite"), on: layers.satellite, pick: () => toggle("satellite") },
+    ...(traffic ? [{ key: "traffic", label: t("map.traffic"), on: layers.traffic, pick: () => toggle("traffic") }] : []),
+  ];
+  const zoomButton = compact ? `${BUTTON} max-sm:hidden` : BUTTON;
 
   return (
     <div className={`absolute z-10 flex flex-col items-center gap-2 ${className}`}>
-      <button
-        type="button"
-        onClick={toggle3d}
-        title={threeD ? t("map.view2d") : t("map.view3d")}
-        aria-label={threeD ? t("map.view2d") : t("map.view3d")}
-        aria-pressed={threeD}
-        className={`${BUTTON} text-[13px] font-bold tracking-tight ${threeD ? "text-blue-600! ring-2 ring-blue-400/50 dark:text-sky-300! dark:ring-sky-400/40" : ""}`}
-      >
-        {threeD ? "3D" : "2D"}
-      </button>
+      {!compact && (
+        <button
+          type="button"
+          onClick={toggle3d}
+          title={threeD ? t("map.view2d") : t("map.view3d")}
+          aria-label={threeD ? t("map.view2d") : t("map.view3d")}
+          aria-pressed={threeD}
+          className={`${BUTTON} text-[13px] font-bold tracking-tight ${threeD ? "text-blue-600! ring-2 ring-blue-400/50 dark:text-sky-300! dark:ring-sky-400/40" : ""}`}
+        >
+          {threeD ? "3D" : "2D"}
+        </button>
+      )}
       <div className="relative">
         <button
           type="button"
@@ -140,39 +151,45 @@ export function MapHud({
           // The glass classes set their own position, so the placing is on a wrapper.
           <div className={`absolute top-0 w-36 ${side === "left" ? "left-12" : "right-12"}`}>
             <div className="glass rounded-2xl p-1">
-              {(traffic ? (["satellite", "traffic"] as const) : (["satellite"] as const)).map((key) => (
+              {menu.map((item) => (
                 <button
-                  key={key}
+                  key={item.key}
                   type="button"
-                  aria-pressed={layers[key]}
+                  aria-pressed={item.on}
                   onClick={() => {
-                    toggle(key);
+                    item.pick();
                     setLayersOpen(false);
                   }}
                   className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
                 >
-                  {t(key === "satellite" ? "map.satellite" : "map.traffic")}
-                  {layers[key] && <Check className="h-4 w-4 text-blue-600 dark:text-sky-300" />}
+                  {item.label}
+                  {item.on && <Check className="h-4 w-4 text-blue-600 dark:text-sky-300" />}
                 </button>
               ))}
             </div>
           </div>
         )}
       </div>
-      <button type="button" onClick={() => turn(-45)} title={t("map.rotateLeft")} aria-label={t("map.rotateLeft")} className={`${BUTTON} ${TURN_BUTTON}`}>
-        <RotateCcw className="h-[18px] w-[18px]" />
-      </button>
-      <button type="button" onClick={() => turn(45)} title={t("map.rotateRight")} aria-label={t("map.rotateRight")} className={`${BUTTON} ${TURN_BUTTON}`}>
-        <RotateCw className="h-[18px] w-[18px]" />
-      </button>
-      <button type="button" onClick={() => animateCamera(map, { heading: 0 })} title={t("map.resetNorth")} aria-label={t("map.resetNorth")} className={BUTTON}>
-        <Compass className="h-5 w-5 transition-transform" style={{ transform: `rotate(${-heading}deg)` }} />
-      </button>
-      <span className="my-0.5 h-px w-6 bg-slate-400/40 dark:bg-white/15" />
-      <button type="button" onClick={() => zoom(1)} title={t("map.zoomIn")} aria-label={t("map.zoomIn")} className={BUTTON}>
+      {!compact && (
+        <>
+          <button type="button" onClick={() => turn(-45)} title={t("map.rotateLeft")} aria-label={t("map.rotateLeft")} className={`${BUTTON} ${TURN_BUTTON}`}>
+            <RotateCcw className="h-[18px] w-[18px]" />
+          </button>
+          <button type="button" onClick={() => turn(45)} title={t("map.rotateRight")} aria-label={t("map.rotateRight")} className={`${BUTTON} ${TURN_BUTTON}`}>
+            <RotateCw className="h-[18px] w-[18px]" />
+          </button>
+        </>
+      )}
+      {(!compact || turned) && (
+        <button type="button" onClick={() => animateCamera(map, { heading: 0 })} title={t("map.resetNorth")} aria-label={t("map.resetNorth")} className={BUTTON}>
+          <Compass className="h-5 w-5 transition-transform" style={{ transform: `rotate(${-heading}deg)` }} />
+        </button>
+      )}
+      <span className={`my-0.5 h-px w-6 bg-slate-400/40 dark:bg-white/15 ${compact ? "max-sm:hidden" : ""}`} />
+      <button type="button" onClick={() => zoom(1)} title={t("map.zoomIn")} aria-label={t("map.zoomIn")} className={zoomButton}>
         <Plus className="h-5 w-5" />
       </button>
-      <button type="button" onClick={() => zoom(-1)} title={t("map.zoomOut")} aria-label={t("map.zoomOut")} className={BUTTON}>
+      <button type="button" onClick={() => zoom(-1)} title={t("map.zoomOut")} aria-label={t("map.zoomOut")} className={zoomButton}>
         <Minus className="h-5 w-5" />
       </button>
       {onToggleFullscreen && (
