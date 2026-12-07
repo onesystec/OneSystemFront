@@ -543,3 +543,5 @@ html[data-gmnl] body, .gmnl-shell { background: var(--gmnl-bg); }
 .gmnl-mod:hover { background: var(--gmnl-card); color: var(--gmnl-ink); }
 .gmnl-mod.on { background: var(--gmnl-gp); color: #fff; font-weight: 600; }
 .gmnl-lectura { margin-left: 8px; flex: none; padding: 2px 8px; border: 1px solid var(--gmnl-line); border-radius: 999px; color: var(--gmnl-mute); font-size: 11px; white-space: nowrap; }
+/* Dentro de GMNL: la misma letra que GMNL y las demás apps integradas (los números siguen alineados). */
+html[data-gmnl] body, html[data-gmnl] body * { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; font-variant-numeric: tabular-nums; }
