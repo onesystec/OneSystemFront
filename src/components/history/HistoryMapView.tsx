@@ -355,7 +355,7 @@ export function HistoryMapView({
 
   return (
     <MapsProvider apiKey={apiKey}>
-      <div className="relative h-full">
+      <div className="relative h-full [container-type:size]">
         <Map
           key={theme}
           className="h-full"
@@ -460,7 +460,7 @@ export function HistoryMapView({
             }}
           />
         )}
-        <MapHud side="right" className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        <MapHud side="right" traffic={false} className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pr-16">
           <button type="button" className={buttonClass(mode === "overview")} onClick={() => chooseMode("overview")}>
             <MapIcon className="h-3.5 w-3.5" />

@@ -28,6 +28,10 @@ export function useMapOrientation(): { heading: number; tilt: number } {
 /** A vehicle's heading as drawn on the screen of a map turned by `mapHeading`. */
 export const unrotated = (angle: number, mapHeading: number) => (((angle - mapHeading) % 360) + 360) % 360;
 
+/** Turning has its own gesture and the compass undoes it: these two go first on a phone, and on a map too short for the whole column
+ * (a map says how tall it is with `[container-type:size]` around it). */
+const TURN_BUTTON = "hidden sm:flex [@container(max-height:420px)]:hidden!";
+
 const BUTTON =
   "glass-bubble flex h-10 w-10 touch-manipulation items-center justify-center rounded-full text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-200 dark:hover:text-white";
 
@@ -48,17 +52,18 @@ function readLayers(): MapLayers {
 }
 
 /** The satellite picture (with street names) and Google's live traffic, remembered on this device. */
-function useMapLayers(map: google.maps.Map | null) {
+function useMapLayers(map: google.maps.Map | null, withTraffic: boolean) {
   const [layers, setLayers] = useState(readLayers);
+  const showTraffic = withTraffic && layers.traffic;
   useEffect(() => {
     map?.setMapTypeId(layers.satellite ? "hybrid" : "roadmap");
   }, [map, layers.satellite]);
   useEffect(() => {
-    if (!map || !layers.traffic) return;
+    if (!map || !showTraffic) return;
     const traffic = new google.maps.TrafficLayer();
     traffic.setMap(map);
     return () => traffic.setMap(null);
-  }, [map, layers.traffic]);
+  }, [map, showTraffic]);
   const toggle = (key: keyof MapLayers) =>
     setLayers((current) => {
       const next = { ...current, [key]: !current[key] };
@@ -69,7 +74,7 @@ function useMapLayers(map: google.maps.Map | null) {
       }
       return next;
     });
-  return { layers, toggle };
+  return { layers: { satellite: layers.satellite, traffic: showTraffic }, toggle };
 }
 
 /**
@@ -82,7 +87,10 @@ export function MapHud({
   fullscreen,
   onToggleFullscreen,
   side = "left",
+  traffic = true,
 }: {
+  /** False on a past route: Google's traffic is the traffic of right now, which says nothing about that day. */
+  traffic?: boolean;
   /** Which edge of the map the column is on: its little menu opens towards the middle. */
   side?: "left" | "right";
   className: string;
@@ -93,7 +101,7 @@ export function MapHud({
   const map = useMap();
   const { heading, tilt } = useMapOrientation();
   const threeD = tilt > 5;
-  const { layers, toggle } = useMapLayers(map);
+  const { layers, toggle } = useMapLayers(map, traffic);
   const [layersOpen, setLayersOpen] = useState(false);
   if (!map) return null;
 
@@ -132,7 +140,7 @@ export function MapHud({
           // The glass classes set their own position, so the placing is on a wrapper.
           <div className={`absolute top-0 w-36 ${side === "left" ? "left-12" : "right-12"}`}>
             <div className="glass rounded-2xl p-1">
-              {(["satellite", "traffic"] as const).map((key) => (
+              {(traffic ? (["satellite", "traffic"] as const) : (["satellite"] as const)).map((key) => (
                 <button
                   key={key}
                   type="button"
@@ -151,10 +159,10 @@ export function MapHud({
           </div>
         )}
       </div>
-      <button type="button" onClick={() => turn(-45)} title={t("map.rotateLeft")} aria-label={t("map.rotateLeft")} className={`${BUTTON} hidden sm:flex`}>
+      <button type="button" onClick={() => turn(-45)} title={t("map.rotateLeft")} aria-label={t("map.rotateLeft")} className={`${BUTTON} ${TURN_BUTTON}`}>
         <RotateCcw className="h-[18px] w-[18px]" />
       </button>
-      <button type="button" onClick={() => turn(45)} title={t("map.rotateRight")} aria-label={t("map.rotateRight")} className={`${BUTTON} hidden sm:flex`}>
+      <button type="button" onClick={() => turn(45)} title={t("map.rotateRight")} aria-label={t("map.rotateRight")} className={`${BUTTON} ${TURN_BUTTON}`}>
         <RotateCw className="h-[18px] w-[18px]" />
       </button>
       <button type="button" onClick={() => animateCamera(map, { heading: 0 })} title={t("map.resetNorth")} aria-label={t("map.resetNorth")} className={BUTTON}>
