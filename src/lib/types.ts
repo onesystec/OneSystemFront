@@ -635,3 +635,20 @@ export interface FleetTag {
   name: string;
   tag: string | null;
 }
+
+/** One trip of a vehicle (a run of movement between two stops), as the server works it out from every position. */
+export interface Trip {
+  /** 1 for the oldest trip of the list. */
+  index: number;
+  startedAt: string;
+  endedAt: string;
+  durationS: number;
+  distanceKm: number;
+  maxSpeed: number;
+  /** km/h over the trip's duration. */
+  avgSpeed: number;
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+  /** Seconds stopped since the previous trip ended; null for the first one of the list. */
+  stoppedBeforeS: number | null;
+}

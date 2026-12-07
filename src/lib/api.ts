@@ -41,6 +41,7 @@ import type {
   WorkingHours,
   PlatformOrganization,
   PlatformOrganizationDetail,
+  Trip,
   FleetTag,
 } from "./types";
 
@@ -450,6 +451,14 @@ export function getVehicleTollPassages(vehicleId: string, range: { from: Date; t
   if (range.to) params.set("to", range.to.toISOString());
   // Worked out from the route itself when asked: the passages the server stored stopped being recorded when detection was turned off.
   return request(`/vehicles/${vehicleId}/tolls?${params}`);
+}
+
+/** The trips of a vehicle between two moments (to: now when omitted), oldest first. */
+export async function getVehicleTrips(vehicleId: string, range: { from: Date; to?: Date }): Promise<Trip[]> {
+  const params = new URLSearchParams({ from: range.from.toISOString() });
+  if (range.to) params.set("to", range.to.toISOString());
+  const { trips } = await request<{ trips: Trip[] }>(`/vehicles/${vehicleId}/trips?${params}`);
+  return trips;
 }
 
 /** The speed limit of the road under each point `[lat, lng, heading or null]` (null where there is no road with a noted limit). */

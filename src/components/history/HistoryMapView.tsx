@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ColorScheme, InfoWindow, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
-import { Box, Crosshair, Map as MapIcon, Route } from "lucide-react";
+import { Box, Crosshair, ListOrdered, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
 import { MapsProvider } from "../MapsProvider";
+import { TripsPanel } from "./TripsPanel";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
 import { INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
@@ -22,7 +23,7 @@ import { animateCamera, fitBoundsKeepingView, MAP_ID, prefersThreeD, PRO_TILT } 
 import { getPlaybackIcon, getRouteEndIcon, getTollIcon } from "../../lib/markerIcon";
 import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
-import type { Position } from "../../lib/types";
+import type { Position, Trip } from "../../lib/types";
 import { formatDateTime } from "../../lib/time";
 
 interface HistoryMapViewProps {
@@ -41,6 +42,10 @@ interface HistoryMapViewProps {
   onToggleFullscreen?: () => void;
   /** Called when a pin is opened, so playback can jump to that moment. */
   onIncidentSelect?: (incident: Incident) => void;
+  /** The trips of the period, listed beside the route; the one opened is drawn over it and the map frames it. */
+  trips?: Trip[];
+  activeTripIndex?: number | null;
+  onSelectTrip?: (trip: Trip) => void;
 }
 
 function incidentIcon(type: Incident["type"]): google.maps.Icon | undefined {
@@ -210,6 +215,30 @@ function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onU
   return null;
 }
 
+/** The reports of a trip, in order (the route is already oldest to newest). */
+function tripPath(positions: Position[], trip: Trip): google.maps.LatLngLiteral[] {
+  const start = new Date(trip.startedAt).getTime();
+  const end = new Date(trip.endedAt).getTime();
+  return positions.filter((p) => {
+    const at = new Date(p.ts).getTime();
+    return at >= start && at <= end;
+  }).map((p) => ({ lat: p.lat, lng: p.lng }));
+}
+
+/** Frames the trip that was opened (keeping the 3D tilt), leaving room for the list when it is open. */
+function TripFocus({ path, signal, listOpen }: { path: google.maps.LatLngLiteral[]; signal: number; listOpen: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map || signal === 0 || path.length === 0) return;
+    const bounds = new google.maps.LatLngBounds();
+    for (const point of path) bounds.extend(point);
+    fitBoundsKeepingView(map, bounds, { top: 72, right: 72, bottom: 40, left: listOpen ? 340 : 40 });
+    // Only a new choice frames the map again, not the list opening or the route being redrawn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, signal]);
+  return null;
+}
+
 /** A deliberately spare map: the route as a couple of colored segments plus a single
  * marker for the current playback position — no swarm of per-point pins. */
 export function HistoryMapView({
@@ -222,6 +251,9 @@ export function HistoryMapView({
   onIncidentSelect,
   fullscreen = false,
   onToggleFullscreen,
+  trips = [],
+  activeTripIndex = null,
+  onSelectTrip,
 }: HistoryMapViewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const { theme } = useTheme();
@@ -230,6 +262,8 @@ export function HistoryMapView({
   const [fitSignal, setFitSignal] = useState(0);
   const [mode, setMode] = useState<Mode>(readMode);
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
+  const [tripsOpen, setTripsOpen] = useState(false);
+  const [tripSignal, setTripSignal] = useState(0);
 
   // Another vehicle or period brings other events: a pin left open would point at nothing.
   useEffect(() => setOpenIncident(null), [incidents]);
@@ -246,6 +280,8 @@ export function HistoryMapView({
   }
 
   const segments = buildRouteSegments(positions, speedLimit);
+  const activeTrip = trips.find((trip) => trip.index === activeTripIndex) ?? null;
+  const activePath = activeTrip ? tripPath(positions, activeTrip) : [];
   const center = currentPosition ?? positions[0]!;
 
   const stopFollowing = () => setFollow(false);
@@ -293,6 +329,9 @@ export function HistoryMapView({
           {segments.map((segment, i) => (
             <NeonLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
           ))}
+
+          {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
+          <TripFocus path={activePath} signal={tripSignal} listOpen={tripsOpen} />
 
           {positions.length > 1 && (
             <>
@@ -349,6 +388,18 @@ export function HistoryMapView({
           {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
         </Map>
         <MapVignette />
+        {tripsOpen && (
+          <TripsPanel
+            trips={trips}
+            activeIndex={activeTripIndex}
+            onClose={() => setTripsOpen(false)}
+            onSelect={(trip) => {
+              setFollow(false);
+              onSelectTrip?.(trip);
+              setTripSignal((n) => n + 1);
+            }}
+          />
+        )}
         <MapHud className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pr-16">
           <button type="button" className={buttonClass(mode === "overview")} onClick={() => chooseMode("overview")}>
@@ -370,6 +421,12 @@ export function HistoryMapView({
             >
               <Route className="h-3.5 w-3.5" />
               {t("history.mapFullRoute")}
+            </button>
+          )}
+          {trips.length > 0 && (
+            <button type="button" className={buttonClass(tripsOpen)} onClick={() => setTripsOpen((open) => !open)}>
+              <ListOrdered className="h-3.5 w-3.5" />
+              {t("history.trips", { count: trips.length })}
             </button>
           )}
           {!follow && (

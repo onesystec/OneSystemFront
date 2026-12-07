@@ -1,5 +1,5 @@
 import { ArrowLeft, CalendarDays } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { HistoryMapView } from "../components/history/HistoryMapView";
@@ -16,9 +16,11 @@ import { useMapBackdrop } from "../components/layout/mapBackdrop";
 import { SpeedTimelineChart } from "../components/history/SpeedTimelineChart";
 import { VehicleChooser } from "../components/VehicleChooser";
 import { useAuth } from "../context/AuthContext";
+import type { Trip } from "../lib/types";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
 import { usePositionHistory } from "../hooks/usePositionHistory";
+import { useVehicleTrips } from "../hooks/useVehicleTrips";
 import { usePlayback } from "../hooks/usePlayback";
 import { fleetDayOf, fleetEndOfDay, fleetStartOfDay, fleetToday, formatDateTime, formatTime } from "../lib/time";
 
@@ -82,6 +84,16 @@ function HistoryView({
     seek: handleSeek,
   } = usePlayback(history, `${selectedVehicleId}|${rangeKey}`);
   const vehicle = vehicles.find((v) => v.id === selectedVehicleId) ?? null;
+  // The trips of the period (listed on the map); the one opened frames the map and playback starts where it began.
+  const trips = useVehicleTrips(selectedVehicleId, from, to);
+  const [activeTripIndex, setActiveTripIndex] = useState<number | null>(null);
+  useEffect(() => setActiveTripIndex(null), [selectedVehicleId, rangeKey]);
+  function selectTrip(trip: Trip) {
+    setActiveTripIndex(trip.index);
+    const start = new Date(trip.startedAt).getTime();
+    const at = history.findIndex((p) => new Date(p.ts).getTime() >= start);
+    if (at >= 0) handleSeek(at);
+  }
   // Every hook runs before the early return below: otherwise the first render after the fleet finishes loading would call more hooks
   // than the one before it, and React would stop the page.
   const [mapFull, toggleMapFull] = useInAppFullscreen();
@@ -207,6 +219,9 @@ function HistoryView({
               tolls={tollPasses}
               fullscreen={mapFull}
               onToggleFullscreen={toggleMapFull}
+              trips={trips}
+              activeTripIndex={activeTripIndex}
+              onSelectTrip={selectTrip}
             />
           </div>
 
