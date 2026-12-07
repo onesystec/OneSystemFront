@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { arrancarGmnl, EN_GMNL } from './lib/gmnl.ts'
 import { startMetalLight } from './lib/metalLight.ts'
 import { reloadWhenANewVersionIsOut } from './lib/newVersion.ts'
 
@@ -14,10 +15,13 @@ if (Capacitor.getPlatform() === 'ios') {
   document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover')
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Dentro de GMNL: primero se abre la sesión de solo lectura con el pase de GMNL, luego se pinta.
+void (EN_GMNL ? arrancarGmnl() : Promise.resolve()).then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )
 
 reloadWhenANewVersionIsOut()

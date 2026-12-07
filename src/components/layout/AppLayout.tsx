@@ -21,6 +21,7 @@ import { HeaderSlotsContext } from "./headerSlots";
 import { MapBackdropContext, type MapMode } from "./mapBackdrop";
 import { BottomNav } from "./BottomNav";
 import { SUPPORT_EMAIL } from "./LoginCard";
+import { EN_GMNL } from "../../lib/gmnl";
 
 /** Below `lg` there isn't room for the nav rail *and* the vehicle list *and* the map, so it starts collapsed there. */
 function prefersOpenByDefault(): boolean {
@@ -78,10 +79,11 @@ export function AppLayout() {
     "glass-bubble flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white";
 
   return (
-    <div className="app-shell app-wallpaper relative flex h-screen overflow-hidden">
-      {/* The living backdrop (space with the Earth turning, by night or by day); behind a full-screen map, only the starry sky. */}
-      <SpaceBackdrop layout={mapMode ? "map" : "app"} theme={theme} />
-      <aside
+    <div className={`app-shell relative flex h-screen overflow-hidden ${EN_GMNL ? "gmnl-shell" : "app-wallpaper"}`}>
+      {/* The living backdrop (space with the Earth turning, by night or by day); behind a full-screen map, only the starry sky.
+          Dentro de GMNL: el fondo liso de GMNL, sin menú lateral ni barra de abajo. */}
+      {!EN_GMNL && <SpaceBackdrop layout={mapMode ? "map" : "app"} theme={theme} />}
+      {!EN_GMNL && <aside
         // The side menu is for tablets and up: on a phone the bottom bar and the start take its place. On a tablet it is a slim rail of
         // icons; on a laptop it is the full menu, which can be folded away. In the light theme it is frosted glass over the wallpaper.
         className={`relative z-[1] hidden overflow-hidden border-r border-white/70 bg-white/85 backdrop-blur-2xl backdrop-saturate-150 shadow-[8px_0_30px_-20px_rgba(79,70,229,0.25)] transition-all duration-200 md:block dark:border-white/[0.06] dark:bg-[#070a14]/55 dark:shadow-[8px_0_30px_-20px_rgba(0,0,0,0.8)] ${
@@ -164,7 +166,7 @@ export function AppLayout() {
             <OneSystecMark prefix="madeBy" className="flex" />
           </div>
         </div>
-      </aside>
+      </aside>}
 
       <div
         className="relative z-[1] flex min-w-0 flex-1 flex-col"
@@ -182,6 +184,19 @@ export function AppLayout() {
             onMap ? "pointer-events-none absolute inset-x-0 top-0 z-[2] [&>*]:pointer-events-auto" : ""
           }`}
         >
+          {EN_GMNL ? (
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <nav className="gmnl-mods" aria-label="Módulos de OneTrack">
+                {allowedNav(currentUser).map(({ to, label, end }) => (
+                  <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "gmnl-mod on" : "gmnl-mod")}>
+                    {t(label)}
+                  </NavLink>
+                ))}
+                <span className="gmnl-lectura">Solo lectura</span>
+              </nav>
+              <div ref={setSlotLeft} className="contents" />
+            </div>
+          ) : (
           <div className="flex min-w-0 items-center gap-3">
             <img src="/logos/onetrack-icon.png" alt="OneTrack" className="h-8 w-8 shrink-0 rounded-xl object-cover md:hidden" />
             {!navOpen && (
@@ -214,10 +229,12 @@ export function AppLayout() {
               <OneSystecMark className={onMap ? "flex" : "flex text-slate-300! [&_.font-semibold]:text-slate-100!"} />
             </div>
           </div>
+          )}
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* A page's own controls, when it asks for them here (empty otherwise). */}
             <div ref={setSlotRight} className="contents" />
+            {!EN_GMNL && (<>
             <button
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t("workspace.themeLight") : t("workspace.themeDark")}
@@ -237,6 +254,7 @@ export function AppLayout() {
             <button onClick={logout} aria-label={t("workspace.signOutShort")} title={t("workspace.signOutShort")} className={roundButton}>
               <LogOut className="h-[18px] w-[18px]" />
             </button>
+            </>)}
           </div>
         </header>
 
@@ -248,7 +266,7 @@ export function AppLayout() {
             </HeaderSlotsContext.Provider>
           </MapBackdropContext.Provider>
         </main>
-        <BottomNav floating={onMap} navRef={bottomBar} />
+        {!EN_GMNL && <BottomNav floating={onMap} navRef={bottomBar} />}
       </div>
     </div>
   );

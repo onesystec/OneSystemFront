@@ -5,7 +5,8 @@ import { stopViewing } from "../lib/auth";
 /** While OneSystec is in a client's account this is always on screen, with the way back: looking only, or managing it (changes are logged). */
 export function ViewingBanner() {
   const { currentUser } = useAuth();
-  if (!currentUser?.viewingAs) return null;
+  // Dentro de GMNL ya se ve «Solo lectura» en el menú de arriba.
+  if (!currentUser?.viewingAs || currentUser.gmnl) return null;
   const managing = currentUser.managing === true;
 
   function leave() {
