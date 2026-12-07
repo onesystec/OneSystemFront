@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, BellRing, CalendarDays, Car, ChevronRight, CircleCheck, Gauge, MapPin, Pause, ShieldCheck, WifiOff, Zap } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { FleetSummary } from "../components/home/FleetSummary";
 import { useAuth } from "../context/AuthContext";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, useT } from "../i18n";
@@ -66,6 +67,9 @@ export function HomePage() {
   }, [vehicles, devices, positions, settings]);
 
   const total = vehicles.length;
+  const vehicleIds = useMemo(() => new Set(vehicles.map((v) => v.id)), [vehicles]);
+  // The summary comes from the driving numbers: only for who has that section.
+  const canSeeDriving = currentUser?.modules.some((module) => module === ("conduccion" as never)) ?? false;
   const shortcuts = homeShortcuts(currentUser);
   const name = currentUser?.name.trim() || currentUser?.orgName || "";
   const today = formatDate(new Date(), locale, { day: "numeric", month: "long", year: "numeric" });
@@ -161,6 +165,8 @@ export function HomePage() {
               );
             })}
           </section>
+
+          {canSeeDriving && <FleetSummary vehicleIds={vehicleIds} className={CARD} linkClassName={LINK} />}
 
           <div className="grid gap-5 lg:gap-6 xl:grid-cols-2 [&>section]:h-full">
             <section className={CARD}>

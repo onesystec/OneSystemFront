@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { VehicleChooser } from "../components/VehicleChooser";
 import { Panel } from "../components/analytics/Panel";
+import { ScoreDot } from "../components/driving/ScoreDot";
 import { FleetScoreTable, type FleetRow } from "../components/driving/FleetScoreTable";
 import { IncidentList } from "../components/driving/IncidentList";
 import { RoadStatsPanel } from "../components/driving/RoadStatsPanel";
@@ -13,6 +14,7 @@ import { getDrivingStyle, getVehicleDrivingStyle, getVehicleIncidents } from "..
 import { INCIDENT_LABELS, type Incident, type IncidentType } from "../lib/drivingBehavior";
 import type { DrivingStyleResponse, VehicleDrivingStyle } from "../lib/types";
 import { formatDateTime } from "../lib/time";
+import { formatDuration } from "../lib/geo";
 
 const RANGES: Array<{ label: MessageKey; days: number }> = [
   { label: "driving.h24", days: 1 },
@@ -32,6 +34,37 @@ const QUALITY_NOTES: Partial<Record<VehicleDrivingStyle["quality"], MessageKey>>
   insufficient_data: "driving.q.insufficient",
   speeding_only: "driving.q.speedingOnly",
 };
+
+type RankOrder = "worst" | "best" | "plate";
+
+const RANK_ORDERS: Array<{ value: RankOrder; label: MessageKey }> = [
+  { value: "worst", label: "driving.rankWorst" },
+  { value: "best", label: "driving.rankBest" },
+  { value: "plate", label: "driving.rankPlate" },
+];
+
+/** A row of choices of which one is on. */
+function Pills<T extends string | number>({ options, value, onChange }: { options: Array<{ value: T; label: string }>; value: T; onChange: (value: T) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+          className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+            option.value === value
+              ? "bg-slate-900 text-white dark:bg-blue-600"
+              : "bg-white text-slate-500 hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-400 dark:hover:bg-white/10"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function scoreFor(vehicle: VehicleDrivingStyle, selection: Selection): number | null {
   return vehicle.scores ? vehicle.scores[selection === "overall" ? "overall" : selection] : null;
@@ -58,7 +91,7 @@ export function DrivingBehaviorPage() {
   const [activeIncidentIndex, setActiveIncidentIndex] = useState<number | null>(null);
 
   const [style, setStyle] = useState<DrivingStyleResponse | null>(null);
-  // The chosen vehicle's own numbers: the fleet's are about the caller's own account, which for OneSystec holds none of the clients' vehicles.
+  // The chosen vehicle's own numbers.
   const [vehicleStyle, setVehicleStyle] = useState<VehicleDrivingStyle | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -78,9 +111,8 @@ export function DrivingBehaviorPage() {
     setActiveIncidentIndex(null);
   }, [selection, speedLimit]);
 
-  const hasVehicle = selectedVehicleId !== null;
+  // The whole fleet's numbers: the ranking of the first step and the table under a vehicle.
   useEffect(() => {
-    if (!hasVehicle) return; // nothing is calculated until a vehicle is chosen
     let cancelled = false;
     setStyle(null);
     setError(null);
@@ -94,7 +126,7 @@ export function DrivingBehaviorPage() {
     return () => {
       cancelled = true;
     };
-  }, [hasVehicle, rangeDays, speedLimit]);
+  }, [rangeDays, speedLimit]);
 
   useEffect(() => {
     if (!selectedVehicleId) return;
@@ -127,6 +159,9 @@ export function DrivingBehaviorPage() {
       cancelled = true;
     };
   }, [selectedVehicleId, rangeDays, speedLimit]);
+
+  const [order, setOrder] = useState<RankOrder>("worst");
+  const styleById = useMemo(() => new Map((style?.vehicles ?? []).map((v) => [v.vehicleId, v])), [style]);
 
   const visibleIds = useMemo(() => new Set(vehicles.map((v) => v.id)), [vehicles]);
   const visibleStyles = useMemo(
@@ -176,7 +211,38 @@ export function DrivingBehaviorPage() {
     return <div className="flex h-full items-center justify-center text-slate-500 dark:text-slate-400">{t("common.loading")}</div>;
   }
   if (!selectedVehicleId) {
-    return <VehicleChooser title={t("driving.title")} subtitle={t("driving.chooseVehicle")} onSelect={setSelectedVehicleId} />;
+    const scoreOf = (id: string) => styleById.get(id)?.scores?.overall ?? null;
+    const compare = (a: { id: string }, b: { id: string }) => {
+      if (order === "plate") return 0;
+      const x = scoreOf(a.id);
+      const y = scoreOf(b.id);
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // no score always last
+      return order === "worst" ? x - y : y - x;
+    };
+    return (
+      <VehicleChooser
+        title={t("driving.title")}
+        subtitle={t("driving.chooseVehicle")}
+        onSelect={setSelectedVehicleId}
+        compare={compare}
+        toolbar={
+          <div className="space-y-2">
+            <Pills options={RANGES.map((r) => ({ value: r.days, label: t(r.label) }))} value={rangeDays} onChange={setRangeDays} />
+            <Pills options={RANK_ORDERS.map((o) => ({ value: o.value, label: t(o.label) }))} value={order} onChange={setOrder} />
+            {!style && !error && <p className="text-sm text-slate-500 dark:text-slate-400">{t("driving.calculating")}</p>}
+            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          </div>
+        }
+        detail={(v) => {
+          const s = styleById.get(v.id);
+          if (!s) return null;
+          if (s.quality === "no_data" || s.drivingHours === 0) return t("driving.notDriven");
+          const driven = `${s.distanceKm.toLocaleString(locale, { maximumFractionDigits: 0 })} km · ${formatDuration(s.drivingHours * 3_600_000)}`;
+          return s.scores ? driven : `${driven} · ${t("driving.fewData")}`;
+        }}
+        badge={(v) => <ScoreDot score={scoreOf(v.id)} />}
+      />
+    );
   }
   const chosen = vehicles.find((v) => v.id === selectedVehicleId);
 
@@ -201,19 +267,7 @@ export function DrivingBehaviorPage() {
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        {RANGES.map((r) => (
-          <button
-            key={r.label}
-            onClick={() => setRangeDays(r.days)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-              r.days === rangeDays
-                ? "bg-slate-900 text-white dark:bg-blue-600"
-                : "bg-white text-slate-500 hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-400 dark:hover:bg-white/10"
-            }`}
-          >
-            {t(r.label)}
-          </button>
-        ))}
+        <Pills options={RANGES.map((r) => ({ value: r.days, label: t(r.label) }))} value={rangeDays} onChange={setRangeDays} />
 
         <span className="mx-1 h-5 w-px bg-slate-200 dark:bg-white/10" />
 

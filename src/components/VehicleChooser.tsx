@@ -1,13 +1,34 @@
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage } from "../i18n";
+import type { Vehicle } from "../lib/types";
 import { isIdling, matchesSearch, thresholdsFromSettings, vehicleStatus } from "../lib/vehicleStatus";
 import { AreaFilterPills } from "./AreaFilterPills";
 import { VehicleStatusBadge } from "./StatusBadge";
 
 /** The first step of the pages about one vehicle (route history, driving style): which vehicle. Everything after it is about the one chosen here. */
-export function VehicleChooser({ title, subtitle, onSelect }: { title: string; subtitle: string; onSelect: (vehicleId: string) => void }) {
+export function VehicleChooser({
+  title,
+  subtitle,
+  onSelect,
+  toolbar,
+  compare,
+  badge,
+  detail,
+}: {
+  title: string;
+  subtitle: string;
+  onSelect: (vehicleId: string) => void;
+  /** Controls of the page's own, above the list. */
+  toolbar?: ReactNode;
+  /** The order of the list; by plate when omitted. */
+  compare?: (a: Vehicle, b: Vehicle) => number;
+  /** What each card shows on its right; the vehicle's state when omitted. */
+  badge?: (vehicle: Vehicle) => ReactNode;
+  /** A line of the page's own under the plate. */
+  detail?: (vehicle: Vehicle) => ReactNode;
+}) {
   const { t } = useLanguage();
   const { filteredVehicles: vehicles, devices, positions, settings } = useFleet();
   const [search, setSearch] = useState("");
@@ -15,7 +36,7 @@ export function VehicleChooser({ title, subtitle, onSelect }: { title: string; s
   const seen = new Map(devices.map((d) => [d.id, d.lastSeenAt]));
   const shown = vehicles
     .filter((v) => matchesSearch(search, v.plate, v.name, v.fleetGroup))
-    .sort((a, b) => (a.plate ?? a.name).localeCompare(b.plate ?? b.name));
+    .sort((a, b) => compare?.(a, b) || (a.plate ?? a.name).localeCompare(b.plate ?? b.name));
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -37,6 +58,8 @@ export function VehicleChooser({ title, subtitle, onSelect }: { title: string; s
             className="field-input w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-9 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white"
           />
         </div>
+
+        {toolbar && <div className="mb-4">{toolbar}</div>}
 
         {vehicles.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">{t("history.noVehicles")}</p>}
         {vehicles.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">{t("history.noMatch")}</p>}
@@ -62,8 +85,9 @@ export function VehicleChooser({ title, subtitle, onSelect }: { title: string; s
                       </span>
                     )}
                   </span>
+                  {detail && <span className="mt-1 block text-xs text-slate-500 tabular-nums dark:text-slate-400">{detail(v)}</span>}
                 </span>
-                <VehicleStatusBadge status={status} idling={isIdling(position)} />
+                {badge ? badge(v) : <VehicleStatusBadge status={status} idling={isIdling(position)} />}
               </button>
             );
           })}

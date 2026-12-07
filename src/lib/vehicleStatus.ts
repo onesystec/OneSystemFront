@@ -1,4 +1,4 @@
-import { wasParkedWithEngineOff } from "./alerts";
+import { LONG_SILENCE_MS, wasParkedWithEngineOff } from "./alerts";
 import { AVL_ID, type OrgSettings, type Position } from "./types";
 
 /** What a vehicle is doing right now, as the list, its filters and the badges tell it. */
@@ -23,8 +23,9 @@ export function thresholdsFromSettings(settings: OrgSettings | null): StatusThre
 
 /**
  * Moving, stopped ("Fermo") or no signal. A parked vehicle is not a dead tracker: many go to sleep with the engine off and
- * report rarely, so they stay "parado" however long since the last report. "Sin señal" is what raises an alert: a tracker that
- * stopped reporting while the vehicle was in use, or a stopped one that has been silent past the offline limit.
+ * report rarely, so they stay "parado" for up to two days of silence (LONG_SILENCE_MS). "Sin señal" is what raises an alert: a
+ * tracker that stopped reporting while the vehicle was in use, a stopped one that has been silent past the offline limit, or
+ * any tracker silent for days.
  */
 export function vehicleStatus(
   position: Position | undefined,
@@ -35,7 +36,7 @@ export function vehicleStatus(
   if (!position) return "offline";
   const seen = lastSeenAt ?? position.ts;
   const silentFor = now - new Date(seen).getTime();
-  if (wasParkedWithEngineOff(position)) return "stopped";
+  if (wasParkedWithEngineOff(position)) return silentFor > Math.max(LONG_SILENCE_MS, thresholds.stoppedSilentMs) ? "offline" : "stopped";
   if (position.speed > 0) return silentFor > thresholds.movingSilentMs ? "offline" : "moving";
   return silentFor > thresholds.stoppedSilentMs ? "offline" : "stopped";
 }

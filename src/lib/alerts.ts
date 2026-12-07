@@ -32,6 +32,9 @@ export function isOffline(lastSeenAt: string | null, thresholdMs = 2 * 60 * 1000
   return Date.now() - new Date(lastSeenAt).getTime() > thresholdMs;
 }
 
+/** Past this a silent tracker is flagged whatever the vehicle was doing: parked or not, two days without a word is worth a look. */
+export const LONG_SILENCE_MS = 48 * 3_600_000;
+
 /** Whether the last report said the vehicle was parked with the engine off. Many trackers stop reporting then, powered by
  * the vehicle's battery all the while, so their silence is only worth a notice if the vehicle went quiet while in use. A
  * report without an ignition reading says nothing, so the silence is still flagged. */
@@ -107,16 +110,20 @@ export function computeAlerts(
     if (!device) continue;
     const position = positions[vehicle.id];
 
+    const silentMs = device.lastSeenAt ? now.getTime() - new Date(device.lastSeenAt).getTime() : 0;
+    const silentForDays = silentMs > Math.max(LONG_SILENCE_MS, settings.alerts.deviceOfflineHours * 3_600_000);
     if (
       settings.alerts.deviceOfflineEnabled &&
       isOffline(device.lastSeenAt, settings.alerts.deviceOfflineHours * 3_600_000) &&
-      !wasParkedWithEngineOff(position)
+      (silentForDays || !wasParkedWithEngineOff(position))
     ) {
       alerts.push({
         vehicleId: vehicle.id,
         vehicleName: vehicle.name,
         type: "offline",
-        message: t("alertMsg.offline", { name: vehicle.name, hours: settings.alerts.deviceOfflineHours }),
+        message: silentForDays
+          ? t("alertMsg.silentDays", { name: vehicle.name, days: Math.floor(silentMs / 86_400_000) })
+          : t("alertMsg.offline", { name: vehicle.name, hours: settings.alerts.deviceOfflineHours }),
       });
     }
 
