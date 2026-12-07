@@ -529,3 +529,19 @@ html.dark :is(.glass-bubble, .nav-pill-active)::after {
 .gm-style > div > div[style*="bottom: 0px"] {
   bottom: var(--map-inset-bottom, 0px) !important;
 }
+
+/* ================= Vista dentro de GMNL (solo lectura) =================
+   Sin menú lateral ni barra de abajo: los módulos van arriba, compactos, con los colores de GMNL. */
+html[data-gmnl] { --gmnl-bg: #f3f6f9; --gmnl-card: #ffffff; --gmnl-ink: #0f1f33; --gmnl-mute: #4a5c70; --gmnl-line: #d5dde6; --gmnl-gp: #0b2a4a; }
+html[data-gmnl].dark { --gmnl-bg: #0a1522; --gmnl-card: #112136; --gmnl-ink: #e8eff7; --gmnl-mute: #a3b4c7; --gmnl-line: #26405c; --gmnl-gp: #2f74b5; }
+html[data-gmnl] body, .gmnl-shell { background: var(--gmnl-bg); }
+.gmnl-shell > div > header { padding: 8px 12px; }
+@media (min-width: 901px) { .gmnl-shell > div > header { padding-right: 130px; } }
+.gmnl-mods { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.gmnl-mods::-webkit-scrollbar { display: none; }
+.gmnl-mod { display: inline-flex; align-items: center; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; color: var(--gmnl-mute); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background .15s, color .15s; }
+.gmnl-mod:hover { background: var(--gmnl-card); color: var(--gmnl-ink); }
+.gmnl-mod.on { background: var(--gmnl-gp); color: #fff; font-weight: 600; }
+.gmnl-lectura { margin-left: 8px; flex: none; padding: 2px 8px; border: 1px solid var(--gmnl-line); border-radius: 999px; color: var(--gmnl-mute); font-size: 11px; white-space: nowrap; }
+/* Dentro de GMNL: la misma letra que GMNL y las demás apps integradas (los números siguen alineados). */
+html[data-gmnl] body, html[data-gmnl] body * { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; font-variant-numeric: tabular-nums; }

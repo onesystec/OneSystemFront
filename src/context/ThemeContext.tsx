@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { getStoredTheme, setStoredTheme, type Theme } from "../lib/theme";
+import { EN_GMNL, modoDeMensaje } from "../lib/gmnl";
 
 interface ThemeContextValue {
   theme: Theme;
@@ -25,6 +26,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
+
+  // Dentro de GMNL el modo lo decide GMNL: cuando se cambia allí, aquí también.
+  useEffect(() => {
+    if (!EN_GMNL) return;
+    const alRecibir = (e: MessageEvent) => {
+      const m = modoDeMensaje(e);
+      if (!m) return;
+      setStoredTheme(m);
+      setTheme(m);
+    };
+    window.addEventListener("message", alRecibir);
+    return () => window.removeEventListener("message", alRecibir);
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {

@@ -166,6 +166,8 @@ export interface CurrentUser {
   viewingAs?: { orgId: string; orgName: string };
   /** With `viewingAs`: OneSystec is managing the account (everything can be changed, and each change is logged), not only looking. */
   managing?: boolean;
+  /** Vista de solo lectura dentro de GMNL Logistic. */
+  gmnl?: boolean;
 }
 
 /** A Gamonal vehicle a client sees on the map because the admin of Gamonal Driver switched it on there. Read-only. */
