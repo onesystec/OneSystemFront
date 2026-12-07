@@ -19,8 +19,8 @@ interface PlaybackBarProps {
   speedLimit: Limits;
   onSpeedLimitChange: (limit: number) => void;
   currentTs: string | null;
-  /** On a phone the bar is split: "main" is the one row always under the map (play, speed, time, slider), "options" the rest. */
-  part?: "all" | "main" | "options";
+  /** One row for a phone, so the map keeps the height: play, speed, time, slider and a button that goes through the playback speeds. */
+  compact?: boolean;
 }
 
 export function PlaybackBar({
@@ -36,7 +36,7 @@ export function PlaybackBar({
   speedLimit,
   onSpeedLimitChange,
   currentTs,
-  part = "all",
+  compact = false,
 }: PlaybackBarProps) {
   const { t, locale } = useLanguage();
   const overLimit = isOver(currentSpeed, speedLimit, currentIndex);
@@ -122,7 +122,8 @@ export function PlaybackBar({
     </>
   );
 
-  if (part === "main") {
+  if (compact) {
+    const nextRate = PLAYBACK_RATES[(PLAYBACK_RATES.findIndex((r) => r === rate) + 1) % PLAYBACK_RATES.length]!;
     return (
       <div className="flex items-center gap-3">
         {playButton}
@@ -130,14 +131,15 @@ export function PlaybackBar({
           <div className="flex items-baseline justify-between gap-2">{readout("text-base")}</div>
           {slider}
         </div>
-      </div>
-    );
-  }
-  if (part === "options") {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        {stopButton}
-        {options}
+        <button
+          type="button"
+          onClick={() => onRateChange(nextRate)}
+          title={t("playback.speed")}
+          aria-label={`${t("playback.speed")}: ${rate}×`}
+          className="h-9 w-11 shrink-0 rounded-full bg-slate-100 text-xs font-semibold text-slate-700 tabular-nums transition active:scale-95 dark:bg-white/10 dark:text-slate-200"
+        >
+          {rate}×
+        </button>
       </div>
     );
   }

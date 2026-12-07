@@ -23,7 +23,7 @@ import { useLanguage, type MessageKey } from "../i18n";
 import { usePositionHistory } from "../hooks/usePositionHistory";
 import { useVehicleTripsState } from "../hooks/useVehicleTrips";
 import { useTripIncidents } from "../hooks/useTripIncidents";
-import { TripEvents, tripEvents, TripsColumn, TripsList, type TripEvent } from "../components/history/TripsPanel";
+import { tripEvents, TripsColumn, TripsList, type TripEvent } from "../components/history/TripsPanel";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { formatDuration } from "../lib/geo";
 import type { Incident } from "../lib/drivingBehavior";
@@ -64,12 +64,6 @@ function readTripsOpen(): boolean {
     return true;
   }
 }
-
-/** On a phone or a tablet, what goes with the open map is under it, one thing at a time: a trip has its events, the whole period its summary. */
-type Tab = "events" | "speed" | "summary";
-const TAB_LABELS: Record<Tab, MessageKey> = { events: "history.tabEvents", speed: "history.speed", summary: "history.tabSummary" };
-const TRIP_TABS: Tab[] = ["events", "speed"];
-const ROUTE_TABS: Tab[] = ["speed", "summary"];
 
 /** The last step: the route of one vehicle over the chosen days. */
 function HistoryView({
@@ -141,7 +135,6 @@ function HistoryView({
   // Goes up with every trip chosen beside the map: the map frames it.
   const [tripSignal, setTripSignal] = useState(0);
   const [tripsOpen, setTripsOpen] = useState(readTripsOpen);
-  const [tab, setTab] = useState<Tab>("events");
   // The map is only created when it is first needed (each one is a billed load), and then kept, hidden behind the list.
   const [mapOpened, setMapOpened] = useState(!listShown);
   if (!listShown && !mapOpened) setMapOpened(true);
@@ -183,7 +176,6 @@ function HistoryView({
   function selectTrip(trip: Trip) {
     setSelectedIndex(trip.index);
     if (!wide) {
-      setTab("events");
       openMap(String(trip.index));
       return;
     }
@@ -286,6 +278,13 @@ function HistoryView({
     </button>
   );
 
+  const tollItems = tollTrips.map((trip) => (
+    <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
+      <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
+      {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
+      {trip.entry.doubtful && ` (${t("history.tollDoubtShort")})`}
+    </li>
+  ));
   const summarySection = (className: string) =>
     summary && (
       <section className={className}>
@@ -345,13 +344,7 @@ function HistoryView({
                 )}
               </p>
               <ul className="styled-scrollbar mt-1 max-h-[3.25rem] space-y-0.5 overflow-y-auto pr-1 text-xs text-slate-600 dark:text-slate-300">
-                {tollTrips.map((trip) => (
-                  <li key={trip.toll} className={trip.entry.doubtful ? "text-slate-400 dark:text-slate-500" : undefined}>
-                    <span className="font-semibold tabular-nums">{trip.toll}</span> {trip.entry.name || t("history.tollUnnamed")} →{" "}
-                    {trip.exit ? trip.exit.name || t("history.tollUnnamed") : "…"}
-                    {trip.entry.doubtful && ` (${t("history.tollDoubtShort")})`}
-                  </li>
-                ))}
+                {tollItems}
               </ul>
               <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
             </>
@@ -373,9 +366,9 @@ function HistoryView({
     />
   );
   const chart = <SpeedTimelineChart positions={shown} speedLimit={shownLimits} currentIndex={currentIndex} onSeek={handleSeek} />;
-  const playbackBar = (part: "all" | "main" | "options") => (
+  const playbackBar = (compact: boolean) => (
     <PlaybackBar
-      part={part}
+      compact={compact}
       playing={playing}
       onTogglePlay={togglePlay}
       rate={rate}
@@ -392,8 +385,6 @@ function HistoryView({
   );
   const card = "rounded-3xl bg-white shadow-lg shadow-slate-200/50 dark:bg-[#111729] dark:shadow-black/40";
 
-  const tabs = activeTrip ? TRIP_TABS : ROUTE_TABS;
-  const openTab = tabs.includes(tab) ? tab : tabs[0]!;
   const stepButton = "rounded-full p-1.5 text-slate-700 disabled:opacity-30 dark:text-slate-200";
   // The header of the open map on a phone: back to the list, what is on the map, and the trip before or after.
   const mapHeader = (
@@ -439,7 +430,8 @@ function HistoryView({
   );
 
   // The route fills the screen. On a computer: the trips in their own column, the map beside it, and the summary, speed and playback along
-  // the bottom. On a phone or a tablet: first the list of trips with the period's totals, and from it the map, large, with playback under it.
+  // the bottom. On a phone or a tablet: first the list of trips with the period's totals (and its tolls), and from it the map, as large as
+  // the screen allows, with one row of playback under it.
   // Nothing but the map's own few buttons goes over the map.
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const page = (
@@ -525,46 +517,17 @@ function HistoryView({
                   <h2 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("history.speed")}</h2>
                   {chart}
                 </section>
-                <section className={`p-4 ${card}`}>{playbackBar("all")}</section>
+                <section className={`p-4 ${card}`}>{playbackBar(false)}</section>
               </div>
             </aside>
           ) : (
             <>
+              {/* Under the map only playback: what happened in a trip is on its pins, so the map keeps the height. */}
               {!listShown && (
-                <>
-                  <section className={`shrink-0 px-3 py-2.5 ${card}`}>{playbackBar("main")}</section>
-                  <section className={`flex h-[26%] min-h-40 shrink-0 flex-col overflow-hidden ${card}`}>
-                    <div className="flex shrink-0 gap-1 p-1.5" role="tablist">
-                      {tabs.map((id) => (
-                        <button
-                          key={id}
-                          type="button"
-                          role="tab"
-                          aria-selected={openTab === id}
-                          onClick={() => setTab(id)}
-                          className={`flex-1 rounded-full px-2 py-1.5 text-sm font-semibold transition ${
-                            openTab === id ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-900/5 dark:text-slate-300 dark:hover:bg-white/10"
-                          }`}
-                        >
-                          {t(TAB_LABELS[id])}
-                          {id === "events" && !activeIncidents.loading && ` (${openTripEvents.length})`}
-                        </button>
-                      ))}
-                    </div>
-                    {openTab === "events" && (
-                      <div className="styled-scrollbar min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-                        <TripEvents events={openTripEvents} loading={activeIncidents.loading} failed={activeIncidents.failed} onSelect={selectTripEvent} />
-                      </div>
-                    )}
-                    {openTab === "speed" && (
-                      <div className="styled-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
-                        {chart}
-                        {playbackBar("options")}
-                      </div>
-                    )}
-                    {openTab === "summary" && summarySection("styled-scrollbar grid min-h-0 flex-1 grid-cols-2 content-start gap-x-4 gap-y-3 overflow-y-auto px-4 pb-3")}
-                  </section>
-                </>
+                <section className={`shrink-0 px-3 py-2.5 ${card}`}>
+                  {playbackBar(true)}
+                  {activeIncidents.failed && <p className="pt-1.5 text-[11px] text-amber-600 dark:text-amber-400">{t("history.eventsFailed")}</p>}
+                </section>
               )}
               {/* The list stays in place while the map is open (hidden), so coming back finds it where it was left. */}
               <div className={`absolute inset-0 flex flex-col gap-3 p-3 sm:p-4 ${listShown ? "" : "invisible"}`}>
@@ -575,6 +538,19 @@ function HistoryView({
                     {stat(t("history.statDriving"), tripsLoading ? "…" : formatDuration(trips.reduce((sum, trip) => sum + trip.durationS, 0) * 1000))}
                     {stat(t("history.statSpeeding"), String(speeding.stretches), speeding.stretches > 0)}
                   </div>
+                  {canSeeTolls && tollTrips.length > 0 && (
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">
+                        <span className="tabular-nums">
+                          {t("history.tolls")}: {tollsPaid}
+                          {tollsDoubtful > 0 && <span className="font-normal text-slate-400"> · {t("history.tollDoubts", { n: tollsDoubtful })}</span>}
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-slate-400 transition group-open:rotate-90" />
+                      </summary>
+                      <ul className="styled-scrollbar mt-1 max-h-24 space-y-0.5 overflow-y-auto text-xs text-slate-600 dark:text-slate-300">{tollItems}</ul>
+                      <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
+                    </details>
+                  )}
                   <button type="button" onClick={() => openMap("tutto")} className="brand-button flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
                     <Route className="h-4 w-4" />
                     {t("history.wholeRoute")}

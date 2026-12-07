@@ -108,7 +108,7 @@ function EventRow({ event, onSelect }: { event: TripEvent; onSelect: () => void 
 }
 
 /** The events of a trip, or why there are none yet. */
-export function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]; loading: boolean; failed: boolean; onSelect: (event: TripEvent) => void }) {
+function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]; loading: boolean; failed: boolean; onSelect: (event: TripEvent) => void }) {
   const t = useT();
   return (
     <div className="mx-2 mb-1 border-l-2 border-blue-400/40 pl-2">
