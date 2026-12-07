@@ -536,7 +536,6 @@ html[data-gmnl] { --gmnl-bg: #f3f6f9; --gmnl-card: #ffffff; --gmnl-ink: #0f1f33;
 html[data-gmnl].dark { --gmnl-bg: #0a1522; --gmnl-card: #112136; --gmnl-ink: #e8eff7; --gmnl-mute: #a3b4c7; --gmnl-line: #26405c; --gmnl-gp: #2f74b5; }
 html[data-gmnl] body, .gmnl-shell { background: var(--gmnl-bg); }
 .gmnl-shell > div > header { padding: 8px 12px; }
-@media (min-width: 901px) { .gmnl-shell > div > header { padding-right: 130px; } }
 .gmnl-mods { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .gmnl-mods::-webkit-scrollbar { display: none; }
 .gmnl-mod { display: inline-flex; align-items: center; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; color: var(--gmnl-mute); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background .15s, color .15s; }
