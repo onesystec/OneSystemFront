@@ -4,6 +4,7 @@ import { addDays, type Day } from "../components/history/RangeCalendar";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, useT, type MessageKey } from "../i18n";
 import { downloadReport, getReport } from "../lib/api";
+import { reportToCsv } from "../lib/reportCsv";
 import { fleetToday } from "../lib/time";
 import { REPORT_TYPES, type ReportCell, type ReportColumnType, type ReportTable, type ReportType } from "../lib/types";
 
@@ -43,7 +44,7 @@ export function ReportsPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [fleetGroup, setFleetGroup] = useState("");
   const [report, setReport] = useState<ReportTable | null>(null);
-  const [busy, setBusy] = useState<"show" | "download" | null>(null);
+  const [busy, setBusy] = useState<"show" | "xlsx" | "csv" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fleets = useMemo(() => [...new Set(vehicles.map((v) => v.fleetGroup).filter((g): g is string => !!g))].sort(), [vehicles]);
@@ -61,6 +62,8 @@ export function ReportsPage() {
     { label: "reports.thisMonth", from: `${today.slice(0, 8)}01`, to: today },
   ];
 
+  const chosenPreset = presets.findIndex((preset) => preset.from === from && preset.to === to);
+
   async function show() {
     setBusy("show");
     setError(null);
@@ -74,15 +77,15 @@ export function ReportsPage() {
     }
   }
 
-  async function download() {
-    setBusy("download");
+  async function download(format: "xlsx" | "csv") {
+    setBusy(format);
     setError(null);
     try {
-      const file = await downloadReport(type, params);
+      const file = format === "xlsx" ? await downloadReport(type, params) : reportToCsv(await getReport(type, params));
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `onetrack-${type}-${from}_${to}.xlsx`;
+      link.download = `onetrack-${type}-${from}_${to}.${format}`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -101,7 +104,7 @@ export function ReportsPage() {
       <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{t("hub.reports")}</h1>
       <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{t("hub.reportsDesc")}</p>
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-2 grid grid-cols-2 gap-2 sm:mb-5 sm:gap-3 xl:grid-cols-4">
         {REPORT_TYPES.map((key) => (
           <button
             key={key}
@@ -110,25 +113,28 @@ export function ReportsPage() {
               setType(key);
               setReport(null);
             }}
-            className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+            className={`flex items-center gap-2 rounded-2xl border p-3 text-left transition sm:items-start sm:gap-3 sm:p-4 ${
               key === type
                 ? "border-blue-400 bg-blue-50 ring-2 ring-blue-400/30 dark:border-blue-500/50 dark:bg-blue-500/10"
                 : "border-white bg-white shadow-sm hover:border-slate-200 dark:border-white/10 dark:bg-[#111729] dark:hover:border-white/20"
             }`}
           >
-            <span className="mt-0.5 text-blue-600 dark:text-blue-400">{TYPE_ICON[key]}</span>
+            <span className="shrink-0 text-blue-600 sm:mt-0.5 dark:text-blue-400">{TYPE_ICON[key]}</span>
             <span>
               <span className="block text-sm font-semibold text-slate-900 dark:text-white">{t(`reports.type.${key}` as MessageKey)}</span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
+              <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
             </span>
           </button>
         ))}
       </div>
 
+      {/* On a phone the cards are just names: the chosen one says here what it holds. */}
+      <p className="mb-4 text-xs text-slate-500 sm:hidden dark:text-slate-400">{t(`reports.type.${type}.hint` as MessageKey)}</p>
+
       <div className="mb-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          {presets.map((preset) => (
-            <button key={preset.label} type="button" className={chip(from === preset.from && to === preset.to)} onClick={() => { setFrom(preset.from); setTo(preset.to); }}>
+          {presets.map((preset, index) => (
+            <button key={preset.label} type="button" className={chip(index === chosenPreset)} onClick={() => { setFrom(preset.from); setTo(preset.to); }}>
               {t(preset.label)}
             </button>
           ))}
@@ -174,12 +180,21 @@ export function ReportsPage() {
             </button>
             <button
               type="button"
-              onClick={() => void download()}
+              onClick={() => void download("xlsx")}
               disabled={!!busy || !!problem}
               className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
             >
-              {busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {t("reports.download")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void download("csv")}
+              disabled={!!busy || !!problem}
+              className="flex items-center gap-2 rounded-xl border border-emerald-600 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+            >
+              {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {t("reports.downloadCsv")}
             </button>
           </div>
         </div>

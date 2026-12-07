@@ -8,6 +8,13 @@ import type { Device, Position, SharedVehicle, Vehicle } from "../lib/types";
 import { isIdling, matchesSearch, thresholdsFromSettings, vehicleStatus, type VehicleStatus } from "../lib/vehicleStatus";
 import { VehicleStatusBadge } from "./StatusBadge";
 
+const STATUS_CHIPS = [
+  { status: null, label: "vehicles.filterAll", dot: null },
+  { status: "moving", label: "vehicles.filterMoving", dot: "bg-emerald-500" },
+  { status: "stopped", label: "vehicles.filterStopped", dot: "bg-sky-500" },
+  { status: "offline", label: "vehicles.filterOffline", dot: "bg-red-500" },
+] as const;
+
 interface VehicleListProps {
   vehicles: Vehicle[];
   devices: Device[];
@@ -21,6 +28,10 @@ interface VehicleListProps {
   onSelectShared?: (plate: string) => void;
   /** What sits to the right of the search box (the button of the filters panel). */
   trailing?: ReactNode;
+  /** How many vehicles are in each state, and the one the map is narrowed to: shown as chips on top of the list. */
+  counts?: Record<"all" | VehicleStatus, number>;
+  statusFilter?: VehicleStatus | null;
+  onStatusFilter?: (status: VehicleStatus | null) => void;
 }
 
 /**
@@ -37,6 +48,9 @@ export function VehicleList({
   selectedSharedPlate = null,
   onSelectShared,
   trailing,
+  counts,
+  statusFilter = null,
+  onStatusFilter,
 }: VehicleListProps) {
   const t = useT();
   const { settings } = useFleet();
@@ -139,9 +153,32 @@ export function VehicleList({
 
     {open && (
       <div className="styled-scrollbar pointer-events-auto absolute top-[calc(var(--map-inset,0px)+58px)] right-2 bottom-[calc(var(--map-inset-bottom,0px)+0.5rem)] left-2 overflow-y-auto rounded-2xl sm:right-auto sm:bottom-auto sm:max-h-[min(60vh,28rem)] sm:w-[398px] border border-white bg-white shadow-xl shadow-slate-300/40 dark:border-white/10 dark:bg-[#0d1220] dark:shadow-black/50">
+        {counts && onStatusFilter && counts.all > 0 && (
+          <div className="sticky top-0 z-[1] flex flex-wrap gap-1.5 border-b border-slate-100 bg-white px-3 py-2 dark:border-white/5 dark:bg-[#0d1220]">
+            {STATUS_CHIPS.map(({ status, label, dot }) => {
+              const active = statusFilter === status;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onStatusFilter(status)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                    active ? "bg-slate-900 text-white dark:bg-blue-600" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                  }`}
+                >
+                  {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
+                  {t(label)}
+                  <span className="tabular-nums opacity-70">{counts[status ?? "all"]}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {filteredVehicles.length === 0 && filteredShared.length === 0 && (
           <p className="p-4 text-sm text-slate-500 dark:text-slate-400">
-            {vehicles.length === 0 && sharedVehicles.length === 0 ? t("vehicles.noneYet") : t("vehicles.noMatch")}
+            {vehicles.length === 0 && sharedVehicles.length === 0 && !statusFilter ? t("vehicles.noneYet") : t("vehicles.noMatch")}
           </p>
         )}
 

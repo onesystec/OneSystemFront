@@ -1,6 +1,6 @@
 import { ArrowRight, Loader2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useT } from "../i18n";
+import { currentLocale, useT } from "../i18n";
 import { getVehicleEta } from "../lib/api";
 import type { VehicleEta } from "../lib/types";
 import { fleetDayOf, fleetToday, formatTime } from "../lib/time";
@@ -16,7 +16,7 @@ export function formatDuration(minutes: number): string {
 /** "14:35", or "mañana 02:10" when it is not today. */
 function formatArrival(iso: string, tomorrow: string): string {
   const at = new Date(iso);
-  const time = formatTime(at, "es-ES");
+  const time = formatTime(at, currentLocale());
   return fleetDayOf(at) === fleetToday() ? time : `${tomorrow} ${time}`;
 }
 

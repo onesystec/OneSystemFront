@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent } from "react";
-import { useT } from "../../i18n";
+import { currentLocale, useT } from "../../i18n";
 import type { Position } from "../../lib/types";
 import { formatTime } from "../../lib/time";
 import { isOver, limitAt, type Limits } from "../../lib/speedTimeline";
@@ -179,7 +179,7 @@ export function SpeedTimelineChart({ positions, speedLimit: limits, currentIndex
           textAnchor="middle"
           className="fill-slate-400 text-[9px] dark:fill-slate-500"
         >
-          {formatTime(positions[i]!.ts)}
+          {formatTime(positions[i]!.ts, currentLocale())}
         </text>
       ))}
     </svg>

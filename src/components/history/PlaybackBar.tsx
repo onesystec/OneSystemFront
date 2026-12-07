@@ -1,5 +1,5 @@
 import { Pause, Play, Square } from "lucide-react";
-import { useT } from "../../i18n";
+import { useLanguage } from "../../i18n";
 import { PLAYBACK_RATES } from "../../lib/playback";
 import { formatTime } from "../../lib/time";
 import { isOver, limitAt, type Limits } from "../../lib/speedTimeline";
@@ -35,7 +35,7 @@ export function PlaybackBar({
   onSpeedLimitChange,
   currentTs,
 }: PlaybackBarProps) {
-  const t = useT();
+  const { t, locale } = useLanguage();
   const overLimit = isOver(currentSpeed, speedLimit, currentIndex);
   const roadLimit = typeof speedLimit === "number" ? null : limitAt(speedLimit, currentIndex);
 
@@ -65,7 +65,7 @@ export function PlaybackBar({
             <span className="ml-1 text-sm font-medium text-slate-400 dark:text-slate-500">km/h</span>
           </p>
           <p className="text-xs text-slate-400 tabular-nums dark:text-slate-500">
-            {currentTs ? formatTime(currentTs, undefined, true) : "--:--:--"}
+            {currentTs ? formatTime(currentTs, locale, true) : "--:--:--"}
           </p>
         </div>
       </div>

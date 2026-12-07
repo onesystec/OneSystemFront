@@ -101,6 +101,13 @@ function MapCenterOnSelect({
     if (!position) return;
     map.panTo({ lat: position.lat, lng: position.lng });
     if ((map.getZoom() ?? 0) < FOCUS_ZOOM) map.setZoom(FOCUS_ZOOM);
+    // On a phone the vehicle's detail is a sheet over the lower half: put the vehicle in the half that stays free.
+    const timer = window.setTimeout(() => {
+      const view = map.getDiv().getBoundingClientRect();
+      const panel = document.querySelector("[data-vehicle-panel]")?.getBoundingClientRect();
+      if (panel && panel.width >= view.width * 0.8) map.panBy(0, view.height * 0.22);
+    }, 350);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run only when the selection changes
   }, [map, selectedVehicleId]);
 
@@ -398,7 +405,7 @@ export function MapView({
         </Map>
         <MapVignette />
         {/* Left, midway: the top left is the vehicle search, the top right the filters, the right side the vehicle's panel. */}
-        <MapHud className="top-[calc(50%+(var(--map-inset,0px)-var(--map-inset-bottom,0px))/2)] left-2.5 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        <MapHud className="top-[calc(var(--map-inset,0px)+3.75rem)] left-2.5 sm:top-[calc(50%+(var(--map-inset,0px)-var(--map-inset-bottom,0px))/2)] sm:-translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
       </MapsProvider>
     </div>
   );

@@ -117,6 +117,8 @@ interface MapCameraProps {
   follow: boolean;
   onUserMove: () => void;
   fitSignal: number;
+  /** The list of trips covers the left of the map: the whole route is framed beside it. */
+  listOpen: boolean;
 }
 
 /** The heading of a report: its own while moving, otherwise the one of the next stretch driven (a vehicle waiting to set
@@ -133,7 +135,7 @@ function headingAt(positions: Position[], current: Position, index: number): num
  * every playback tick and makes it impossible to look around. In "overview" the map follows the vehicle over the whole
  * route; in "drive" the camera sits behind it, tilted and turned to its heading. Either way, the moment the person drags or
  * zooms, following stops and the map stays wherever they put it. */
-function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onUserMove, fitSignal }: MapCameraProps) {
+function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onUserMove, fitSignal, listOpen }: MapCameraProps) {
   const map = useMap();
   const lastHeading = useRef(0);
   const target = useRef<CameraTarget | null>(null);
@@ -216,10 +218,24 @@ function MapCamera({ positions, currentPosition, currentIndex, mode, follow, onU
     const bounds = new google.maps.LatLngBounds();
     for (const p of positions) bounds.extend({ lat: p.lat, lng: p.lng });
     // The whole route, keeping the 3D tilt: the far end just lies further back.
-    fitBoundsKeepingView(map, bounds, { top: 72, right: 72, bottom: 40, left: 40 });
+    fitBoundsKeepingView(map, bounds, { top: 72, right: 72, bottom: 40, left: listOpen ? 340 : 40 });
+    // Opening or closing the list does not frame the map again by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, fitSignal, positions]);
 
   return null;
+}
+
+const TRIPS_KEY = "onesystem.history.trips";
+
+/** On a computer the list of trips is there from the start (there is room beside the route) until the person closes it; on a phone it is asked for. */
+function readTripsOpen(): boolean {
+  if (!window.matchMedia("(min-width: 1024px)").matches) return false;
+  try {
+    return localStorage.getItem(TRIPS_KEY) !== "0";
+  } catch {
+    return true;
+  }
 }
 
 /** The reports of a trip, in order (the route is already oldest to newest). */
@@ -285,7 +301,7 @@ export function HistoryMapView({
   const [fitSignal, setFitSignal] = useState(0);
   const [mode, setMode] = useState<Mode>(readMode);
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
-  const [tripsOpen, setTripsOpen] = useState(false);
+  const [tripsOpen, setTripsOpen] = useState(readTripsOpen);
   const [tripSignal, setTripSignal] = useState(0);
 
   // Another vehicle or period brings other events: a pin left open would point at nothing.
@@ -314,6 +330,15 @@ export function HistoryMapView({
   const center = currentPosition ?? positions[0]!;
 
   const stopFollowing = () => setFollow(false);
+  function showTrips(open: boolean) {
+    setTripsOpen(open);
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    try {
+      localStorage.setItem(TRIPS_KEY, open ? "1" : "0");
+    } catch {
+      // not remembered, that is all
+    }
+  }
   function chooseMode(next: Mode) {
     setMode(next);
     setFollow(true);
@@ -353,6 +378,7 @@ export function HistoryMapView({
             follow={follow}
             onUserMove={stopFollowing}
             fitSignal={fitSignal}
+            listOpen={tripsOpen && window.matchMedia("(min-width: 640px)").matches}
           />
 
           {segments.map((segment, i) => (
@@ -426,7 +452,7 @@ export function HistoryMapView({
             eventsLoading={tripEventsLoading}
             eventsFailed={tripEventsFailed}
             onSelectEvent={(event) => onSelectTripEvent?.(event)}
-            onClose={() => setTripsOpen(false)}
+            onClose={() => showTrips(false)}
             onSelect={(trip) => {
               setFollow(false);
               onSelectTrip?.(trip);
@@ -434,7 +460,7 @@ export function HistoryMapView({
             }}
           />
         )}
-        <MapHud className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        <MapHud side="right" className="top-1/2 right-3 -translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pr-16">
           <button type="button" className={buttonClass(mode === "overview")} onClick={() => chooseMode("overview")}>
             <MapIcon className="h-3.5 w-3.5" />
@@ -458,7 +484,7 @@ export function HistoryMapView({
             </button>
           )}
           {trips.length > 0 && (
-            <button type="button" className={buttonClass(tripsOpen)} onClick={() => setTripsOpen((open) => !open)}>
+            <button type="button" className={buttonClass(tripsOpen)} onClick={() => showTrips(!tripsOpen)}>
               <ListOrdered className="h-3.5 w-3.5" />
               {t("history.trips", { count: trips.length })}
             </button>

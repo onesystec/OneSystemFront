@@ -171,7 +171,7 @@ export function TripsPanel({
 
   return (
     // The glass class sets its own position, so the placing is on a wrapper.
-    <div className="absolute top-14 left-3 z-10 flex max-h-[calc(100%-4.5rem)] w-[19rem]">
+    <div className="absolute inset-x-2 bottom-2 z-20 flex max-h-[68%] sm:inset-x-auto sm:top-14 sm:bottom-auto sm:left-3 sm:max-h-[calc(100%-4.5rem)] sm:w-[19rem]">
       <div className="glass flex min-h-0 w-full flex-col rounded-2xl">
       <div className="flex shrink-0 items-center justify-between px-3.5 py-2.5">
         <p className="text-sm font-semibold text-slate-900 dark:text-white">{t("history.trips", { count: trips.length })}</p>

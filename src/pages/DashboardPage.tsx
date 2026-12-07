@@ -143,6 +143,9 @@ export function DashboardPage() {
           sharedVehicles={visibleShared}
           selectedSharedPlate={selectedSharedPlate}
           onSelectShared={selectShared}
+          counts={showOwn ? counts : undefined}
+          statusFilter={statusFilter}
+          onStatusFilter={setStatusFilter}
           trailing={<MapFiltersButton onClick={() => setFiltersOpen(true)} active={activeFilters} />}
         />
 

@@ -1,5 +1,5 @@
 import { useMap } from "@vis.gl/react-google-maps";
-import { Compass, Maximize, Minimize, Minus, Plus, RotateCcw, RotateCw } from "lucide-react";
+import { Check, Compass, Layers, Maximize, Minimize, Minus, Plus, RotateCcw, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { animateCamera, PRO_TILT, rememberThreeD } from "../../lib/mapConfig";
@@ -31,8 +31,49 @@ export const unrotated = (angle: number, mapHeading: number) => (((angle - mapHe
 const BUTTON =
   "glass-bubble flex h-10 w-10 touch-manipulation items-center justify-center rounded-full text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-200 dark:hover:text-white";
 
+const LAYERS_KEY = "onesystem.map.layers.v1";
+
+interface MapLayers {
+  satellite: boolean;
+  traffic: boolean;
+}
+
+function readLayers(): MapLayers {
+  try {
+    const stored = JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") as Partial<MapLayers>;
+    return { satellite: stored.satellite === true, traffic: stored.traffic === true };
+  } catch {
+    return { satellite: false, traffic: false };
+  }
+}
+
+/** The satellite picture (with street names) and Google's live traffic, remembered on this device. */
+function useMapLayers(map: google.maps.Map | null) {
+  const [layers, setLayers] = useState(readLayers);
+  useEffect(() => {
+    map?.setMapTypeId(layers.satellite ? "hybrid" : "roadmap");
+  }, [map, layers.satellite]);
+  useEffect(() => {
+    if (!map || !layers.traffic) return;
+    const traffic = new google.maps.TrafficLayer();
+    traffic.setMap(map);
+    return () => traffic.setMap(null);
+  }, [map, layers.traffic]);
+  const toggle = (key: keyof MapLayers) =>
+    setLayers((current) => {
+      const next = { ...current, [key]: !current[key] };
+      try {
+        localStorage.setItem(LAYERS_KEY, JSON.stringify(next));
+      } catch {
+        /* not remembered, that is all */
+      }
+      return next;
+    });
+  return { layers, toggle };
+}
+
 /**
- * The map's glass control column (the "PRO" view): 3D / 2D, turn the map, the compass (points north; a tap puts north back up),
+ * The map's glass control column (the "PRO" view): 3D / 2D, satellite and traffic, turn the map, the compass (points north; a tap puts north back up),
  * zoom, and the page's full screen. It sits over the map as ordinary buttons of the page, not inside Google's control layer: there,
  * on an Android phone, the map's touch handling swallowed the taps. `className` places it.
  */
@@ -40,7 +81,10 @@ export function MapHud({
   className,
   fullscreen,
   onToggleFullscreen,
+  side = "left",
 }: {
+  /** Which edge of the map the column is on: its little menu opens towards the middle. */
+  side?: "left" | "right";
   className: string;
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -49,6 +93,8 @@ export function MapHud({
   const map = useMap();
   const { heading, tilt } = useMapOrientation();
   const threeD = tilt > 5;
+  const { layers, toggle } = useMapLayers(map);
+  const [layersOpen, setLayersOpen] = useState(false);
   if (!map) return null;
 
   const turn = (by: number) => animateCamera(map, { heading: heading + by });
@@ -71,6 +117,40 @@ export function MapHud({
       >
         {threeD ? "3D" : "2D"}
       </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setLayersOpen((open) => !open)}
+          title={t("map.layers")}
+          aria-label={t("map.layers")}
+          aria-expanded={layersOpen}
+          className={`${BUTTON} ${layers.satellite || layers.traffic ? "text-blue-600! ring-2 ring-blue-400/50 dark:text-sky-300!" : ""}`}
+        >
+          <Layers className="h-[18px] w-[18px]" />
+        </button>
+        {layersOpen && (
+          // The glass classes set their own position, so the placing is on a wrapper.
+          <div className={`absolute top-0 w-36 ${side === "left" ? "left-12" : "right-12"}`}>
+            <div className="glass rounded-2xl p-1">
+              {(["satellite", "traffic"] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={layers[key]}
+                  onClick={() => {
+                    toggle(key);
+                    setLayersOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
+                >
+                  {t(key === "satellite" ? "map.satellite" : "map.traffic")}
+                  {layers[key] && <Check className="h-4 w-4 text-blue-600 dark:text-sky-300" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
       <button type="button" onClick={() => turn(-45)} title={t("map.rotateLeft")} aria-label={t("map.rotateLeft")} className={`${BUTTON} hidden sm:flex`}>
         <RotateCcw className="h-[18px] w-[18px]" />
       </button>
