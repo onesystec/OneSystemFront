@@ -501,6 +501,20 @@ html.dark :is(.glass-bubble, .nav-pill-active)::after {
     height: var(--fleet-h, auto);
     vertical-align: var(--fleet-align, baseline);
   }
+  /* The name under one of the person's own places (see PlacesLayer). */
+  .place-label {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  }
+  .dark .place-label {
+    background: rgba(17, 23, 41, 0.92);
+  }
   .dark .vehicle-plate-label {
     /* color is set inline per-marker in MapView.tsx (inline style always beats a class),
        so only the chip's own background/shadow need a dark override here. */

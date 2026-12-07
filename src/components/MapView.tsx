@@ -1,8 +1,9 @@
 import { ColorScheme, Map, Marker, Polygon, Polyline, RenderingType, useMap, type MapCameraChangedEvent } from "@vis.gl/react-google-maps";
 import { MapResizeOnChange } from "./MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "./map/MapHud";
+import { PlacesLayer } from "./map/PlacesLayer";
 import { MapsProvider } from "./MapsProvider";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFleet } from "../context/FleetContext";
 import { useTheme } from "../context/ThemeContext";
 import { useT } from "../i18n";
@@ -24,6 +25,28 @@ interface Camera {
 }
 
 const CAMERA_KEY = "onesystem.map.camera.v1";
+const PLACES_KEY = "onesystem.map.places.v1";
+
+/** Whether the person's own places are drawn (they are unless switched off on this device). */
+function usePlacesShown() {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(PLACES_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () =>
+    setShown((current) => {
+      try {
+        localStorage.setItem(PLACES_KEY, current ? "off" : "on");
+      } catch {
+        /* not remembered, that is all */
+      }
+      return !current;
+    });
+  return { on: shown, toggle };
+}
 
 /** Where the person left the map last time on this device (storage can be unavailable: then it just starts fresh). */
 function loadSavedCamera(): Camera | null {
@@ -297,6 +320,8 @@ export function MapView({
   if (frameFleetOnLoad.current === undefined) frameFleetOnLoad.current = !saved.current && !camera.current;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const zonePolygons = geofences.filter((g) => g.type === "polygon" && g.path && !isRomeZtl(g.name));
+  const places = geofences.filter((g) => g.type === "circle");
+  const placesShown = usePlacesShown();
 
   const knownPositions = vehicles
     .map((v) => positions[v.id])
@@ -376,6 +401,8 @@ export function MapView({
             );
           })}
 
+          {placesShown.on && <PlacesLayer places={places} theme={theme} />}
+
           {(showOwn ? vehicles : []).map((vehicle) => {
             const position = positions[vehicle.id];
             if (!position) return null;
@@ -405,7 +432,7 @@ export function MapView({
         </Map>
         <MapVignette />
         {/* Left, midway: the top left is the vehicle search, the top right the filters, the right side the vehicle's panel. */}
-        <MapHud className="top-[calc(var(--map-inset,0px)+3.75rem)] left-2.5 sm:top-[calc(50%+(var(--map-inset,0px)-var(--map-inset-bottom,0px))/2)] sm:-translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+        <MapHud className="top-[calc(var(--map-inset,0px)+3.75rem)] left-2.5 sm:top-[calc(50%+(var(--map-inset,0px)-var(--map-inset-bottom,0px))/2)] sm:-translate-y-1/2" fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} places={places.length > 0 ? placesShown : undefined} />
       </MapsProvider>
     </div>
   );

@@ -475,12 +475,20 @@ export interface ReportParams {
   /** One vehicle; without it, the whole fleet the person sees. */
   vehicleId?: string;
   fleetGroup?: string;
+  /** The point of the "who was here" report. */
+  point?: { lat: number; lng: number; radius: number; label: string };
 }
 
 function reportQuery(params: ReportParams, format: "json" | "xlsx"): string {
   const query = new URLSearchParams({ from: params.from, to: params.to, format, lang: rememberedLanguage() });
   if (params.vehicleId) query.set("vehicleId", params.vehicleId);
   if (params.fleetGroup) query.set("fleetGroup", params.fleetGroup);
+  if (params.point) {
+    query.set("lat", String(params.point.lat));
+    query.set("lng", String(params.point.lng));
+    query.set("radius", String(params.point.radius));
+    query.set("place", params.point.label.slice(0, 200));
+  }
   return query.toString();
 }
 
@@ -493,6 +501,15 @@ export async function getReport(type: ReportType, params: ReportParams): Promise
 /** The same report as an Excel file. */
 export function downloadReport(type: ReportType, params: ReportParams): Promise<Blob> {
   return requestFile(`/reports/${type}?${reportQuery(params, "xlsx")}`);
+}
+
+/** Whether a report can be sent by email, and to which address (the signed-in person's own). */
+export function getReportEmailStatus(): Promise<{ available: boolean; to: string | null }> {
+  return request("/reports/email-status");
+}
+
+export function emailReport(type: ReportType, params: ReportParams): Promise<{ sentTo: string }> {
+  return request(`/reports/${type}/email?${reportQuery(params, "xlsx")}`, { method: "POST" });
 }
 
 /** The trips of a vehicle between two moments (to: now when omitted), oldest first. */

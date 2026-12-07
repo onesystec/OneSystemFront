@@ -1,9 +1,11 @@
-import { CalendarDays, Clock, Download, Gauge, Loader2, Route } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { Briefcase, CalendarDays, Clock, Download, Fuel, Gauge, Loader2, Mail, MapPin, MapPinned, Route, UserRound } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AddressSearch, type FoundPlace } from "../components/AddressSearch";
 import { addDays, type Day } from "../components/history/RangeCalendar";
+import { MapsProvider } from "../components/MapsProvider";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, useT, type MessageKey } from "../i18n";
-import { downloadReport, getReport } from "../lib/api";
+import { downloadReport, emailReport, getReport, getReportEmailStatus } from "../lib/api";
 import { reportToCsv } from "../lib/reportCsv";
 import { fleetToday } from "../lib/time";
 import { REPORT_TYPES, type ReportCell, type ReportColumnType, type ReportTable, type ReportType } from "../lib/types";
@@ -13,7 +15,15 @@ const TYPE_ICON: Record<ReportType, ReactNode> = {
   chilometraggio: <Route className="h-5 w-5" />,
   "eccessi-velocita": <Gauge className="h-5 w-5" />,
   "fuori-orario": <Clock className="h-5 w-5" />,
+  "motore-acceso": <Fuel className="h-5 w-5" />,
+  zone: <MapPinned className="h-5 w-5" />,
+  conducenti: <UserRound className="h-5 w-5" />,
+  "lavoro-privato": <Briefcase className="h-5 w-5" />,
+  passaggi: <MapPin className="h-5 w-5" />,
 };
+
+/** How near the address counts, in metres. */
+const RADII = [50, 150, 300, 1000];
 
 /** A whole fleet's report reads each vehicle's positions: a month at most; one vehicle, three months (what the server accepts). */
 const MAX_FLEET_DAYS = 31;
@@ -35,7 +45,7 @@ function cellText(type: ReportColumnType, cell: ReportCell, locale: string): str
 export function ReportsPage() {
   const t = useT();
   const { locale } = useLanguage();
-  const { filteredVehicles: vehicles } = useFleet();
+  const { filteredVehicles: vehicles, geofences } = useFleet();
   const today = fleetToday();
 
   const [type, setType] = useState<ReportType>("uso-diario");
@@ -44,8 +54,20 @@ export function ReportsPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [fleetGroup, setFleetGroup] = useState("");
   const [report, setReport] = useState<ReportTable | null>(null);
-  const [busy, setBusy] = useState<"show" | "xlsx" | "csv" | null>(null);
+  const [busy, setBusy] = useState<"show" | "xlsx" | "csv" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [place, setPlace] = useState<FoundPlace | null>(null);
+  const [radius, setRadius] = useState(150);
+  const [mail, setMail] = useState<{ available: boolean; to: string | null } | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+  const savedPlaces = useMemo(() => geofences.filter((g) => g.type === "circle" && g.lat != null && g.lng != null), [geofences]);
+
+  useEffect(() => {
+    getReportEmailStatus()
+      .then(setMail)
+      .catch(() => setMail(null));
+  }, []);
 
   const fleets = useMemo(() => [...new Set(vehicles.map((v) => v.fleetGroup).filter((g): g is string => !!g))].sort(), [vehicles]);
   const listed = useMemo(() => vehicles.filter((v) => !fleetGroup || v.fleetGroup === fleetGroup).sort((a, b) => a.name.localeCompare(b.name)), [vehicles, fleetGroup]);
@@ -53,7 +75,35 @@ export function ReportsPage() {
   const days = daysIn(from, to);
   const limit = vehicleId ? MAX_VEHICLE_DAYS : MAX_FLEET_DAYS;
   const problem = from > to ? t("reports.backwards") : days > limit ? t(vehicleId ? "reports.tooLongVehicle" : "reports.tooLongFleet", { days: limit, max: MAX_VEHICLE_DAYS }) : null;
-  const params = { from, to, ...(vehicleId ? { vehicleId } : {}), ...(fleetGroup ? { fleetGroup } : {}) };
+  const needsPlace = type === "passaggi" && !place;
+  const blocked = !!busy || !!problem || needsPlace;
+  const params = {
+    from,
+    to,
+    ...(vehicleId ? { vehicleId } : {}),
+    ...(fleetGroup ? { fleetGroup } : {}),
+    ...(type === "passaggi" && place ? { point: { ...place, radius } } : {}),
+  };
+
+  const pick = (key: ReportType) => {
+    setType(key);
+    setReport(null);
+    setError(null);
+    setSentTo(null);
+  };
+
+  async function send() {
+    setBusy("email");
+    setError(null);
+    setSentTo(null);
+    try {
+      setSentTo((await emailReport(type, params)).sentTo);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("reports.emailFailed"));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   const presets: Array<{ label: MessageKey; from: Day; to: Day }> = [
     { label: "reports.yesterday", from: addDays(today, -1), to: addDays(today, -1) },
@@ -104,34 +154,95 @@ export function ReportsPage() {
       <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{t("hub.reports")}</h1>
       <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{t("hub.reportsDesc")}</p>
 
-      <div className="mb-2 grid grid-cols-2 gap-2 sm:mb-5 sm:gap-3 xl:grid-cols-4">
+      {/* On a phone nine cards would fill the screen: there the report is picked from a list. */}
+      <select
+        value={type}
+        onChange={(e) => pick(e.target.value as ReportType)}
+        aria-label={t("hub.reports")}
+        className="field-input mb-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold sm:hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+      >
+        {REPORT_TYPES.map((key) => (
+          <option key={key} value={key}>
+            {t(`reports.type.${key}` as MessageKey)}
+          </option>
+        ))}
+      </select>
+      <div className="mb-5 hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3">
         {REPORT_TYPES.map((key) => (
           <button
             key={key}
             type="button"
-            onClick={() => {
-              setType(key);
-              setReport(null);
-            }}
-            className={`flex items-center gap-2 rounded-2xl border p-3 text-left transition sm:items-start sm:gap-3 sm:p-4 ${
+            onClick={() => pick(key)}
+            aria-pressed={key === type}
+            className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
               key === type
                 ? "border-blue-400 bg-blue-50 ring-2 ring-blue-400/30 dark:border-blue-500/50 dark:bg-blue-500/10"
                 : "border-white bg-white shadow-sm hover:border-slate-200 dark:border-white/10 dark:bg-[#111729] dark:hover:border-white/20"
             }`}
           >
-            <span className="shrink-0 text-blue-600 sm:mt-0.5 dark:text-blue-400">{TYPE_ICON[key]}</span>
+            <span className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400">{TYPE_ICON[key]}</span>
             <span>
               <span className="block text-sm font-semibold text-slate-900 dark:text-white">{t(`reports.type.${key}` as MessageKey)}</span>
-              <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
             </span>
           </button>
         ))}
       </div>
 
-      {/* On a phone the cards are just names: the chosen one says here what it holds. */}
+      {/* On a phone the list is just names: the chosen one says here what it holds. */}
       <p className="mb-4 text-xs text-slate-500 sm:hidden dark:text-slate-400">{t(`reports.type.${type}.hint` as MessageKey)}</p>
 
       <div className="mb-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
+        {type === "passaggi" && (
+          <div className="mb-4 border-b border-slate-100 pb-4 dark:border-white/10">
+            <p className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">{t("reports.where")}</p>
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
+              <div className="min-w-0 flex-1">
+                {apiKey && (
+                  <MapsProvider apiKey={apiKey}>
+                    <AddressSearch
+                      onFound={(found) => {
+                        setPlace(found);
+                        setReport(null);
+                      }}
+                    />
+                  </MapsProvider>
+                )}
+              </div>
+              {savedPlaces.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const saved = savedPlaces.find((g) => g.id === e.target.value);
+                    if (!saved) return;
+                    setPlace({ lat: saved.lat!, lng: saved.lng!, label: saved.name });
+                    setReport(null);
+                  }}
+                  aria-label={t("reports.savedPlace")}
+                  className={field}
+                >
+                  <option value="">{t("reports.savedPlace")}</option>
+                  {savedPlaces.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select value={radius} onChange={(e) => { setRadius(Number(e.target.value)); setReport(null); }} aria-label={t("reports.radius")} className={field}>
+                {RADII.map((meters) => (
+                  <option key={meters} value={meters}>
+                    {t("reports.within", { meters })}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className={`mt-2 flex items-start gap-1.5 text-xs ${place ? "font-medium text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>
+              <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-blue-500" />
+              {place ? place.label : t("reports.pickPlace")}
+            </p>
+          </div>
+        )}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {presets.map((preset, index) => (
             <button key={preset.label} type="button" className={chip(index === chosenPreset)} onClick={() => { setFrom(preset.from); setTo(preset.to); }}>
@@ -174,14 +285,14 @@ export function ReportsPage() {
             </select>
           </label>
           <div className="ml-auto flex flex-wrap gap-2">
-            <button type="button" onClick={() => void show()} disabled={!!busy || !!problem} className="brand-button flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50">
+            <button type="button" onClick={() => void show()} disabled={blocked} className="brand-button flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50">
               {busy === "show" && <Loader2 className="h-4 w-4 animate-spin" />}
               {t("reports.show")}
             </button>
             <button
               type="button"
               onClick={() => void download("xlsx")}
-              disabled={!!busy || !!problem}
+              disabled={blocked}
               className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
             >
               {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -190,16 +301,29 @@ export function ReportsPage() {
             <button
               type="button"
               onClick={() => void download("csv")}
-              disabled={!!busy || !!problem}
+              disabled={blocked}
               className="flex items-center gap-2 rounded-xl border border-emerald-600 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
             >
               {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {t("reports.downloadCsv")}
             </button>
+            {mail?.available && (
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={blocked}
+                title={mail.to ? t("reports.emailTo", { email: mail.to }) : undefined}
+                className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                {t("reports.email")}
+              </button>
+            )}
           </div>
         </div>
         {problem && <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
         {busy && !problem && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("reports.slow")}</p>}
+        {sentTo && !busy && <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("reports.emailSent", { email: sentTo })}</p>}
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}

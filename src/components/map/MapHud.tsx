@@ -88,7 +88,10 @@ export function MapHud({
   side = "left",
   traffic = true,
   compact = false,
+  places,
 }: {
+  /** The person's own places, to show or hide; left out where there are none. */
+  places?: { on: boolean; toggle: () => void };
   /** Only what is needed: 3D moves into the layers menu, no turn buttons, the compass only while the map is turned, and no zoom on a phone. */
   compact?: boolean;
   /** False on a past route: Google's traffic is the traffic of right now, which says nothing about that day. */
@@ -119,6 +122,7 @@ export function MapHud({
     ...(compact ? [{ key: "3d", label: t("map.view3d"), on: threeD, pick: toggle3d }] : []),
     { key: "satellite", label: t("map.satellite"), on: layers.satellite, pick: () => toggle("satellite") },
     ...(traffic ? [{ key: "traffic", label: t("map.traffic"), on: layers.traffic, pick: () => toggle("traffic") }] : []),
+    ...(places ? [{ key: "places", label: t("map.places"), on: places.on, pick: places.toggle }] : []),
   ];
   const zoomButton = compact ? `${BUTTON} max-sm:hidden` : BUTTON;
 

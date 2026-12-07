@@ -1,7 +1,8 @@
-import { Circle, Map, type MapMouseEvent, Polygon } from "@vis.gl/react-google-maps";
+import { Circle, Map, type MapMouseEvent, Polygon, useMap } from "@vis.gl/react-google-maps";
 import { MapsProvider } from "../components/MapsProvider";
 import { MapPin, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AddressSearch } from "../components/AddressSearch";
 import { Panel } from "../components/analytics/Panel";
 import { useAuth } from "../context/AuthContext";
 import { useFleet } from "../context/FleetContext";
@@ -42,6 +43,15 @@ function draftFromGeofence(g: Geofence): Draft {
   };
 }
 
+/** Gets close enough to see the place just found by its address: from the city's zoom a 200 m circle is a dot. */
+function ZoomOnFound({ found }: { found: number }) {
+  const map = useMap();
+  useEffect(() => {
+    if (map && found > 0) map.setZoom(16);
+  }, [map, found]);
+  return null;
+}
+
 export function GeofencesPage() {
   const t = useT();
   const { currentUser } = useAuth();
@@ -49,6 +59,8 @@ export function GeofencesPage() {
   const [placing, setPlacing] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  // Counts the places found by address, so the map gets close to each.
+  const [found, setFound] = useState(0);
 
   const canManage = currentUser?.role === "owner" || currentUser?.role === "admin";
 
@@ -70,19 +82,15 @@ export function GeofencesPage() {
     setPlacing(false);
   }
 
+  // A new place starts without notifications: a depot or a customer is mostly there to be seen on the map and in the reports.
+  function placeAt(lat: number, lng: number) {
+    setDraft({ id: null, type: "circle", name: "", lat, lng, radiusMeters: DEFAULT_RADIUS_M, alertOnEnter: false, alertOnExit: false });
+    setPlacing(false);
+  }
+
   function handleMapClick(e: MapMouseEvent) {
     if (!placing || !e.detail.latLng) return;
-    setDraft({
-      id: null,
-      type: "circle",
-      name: "",
-      lat: e.detail.latLng.lat,
-      lng: e.detail.latLng.lng,
-      radiusMeters: DEFAULT_RADIUS_M,
-      alertOnEnter: true,
-      alertOnExit: true,
-    });
-    setPlacing(false);
+    placeAt(e.detail.latLng.lat, e.detail.latLng.lng);
   }
 
   async function handleSave() {
@@ -162,9 +170,22 @@ export function GeofencesPage() {
 
       <Panel title={t("geo.map")} className="mb-6">
         {placing && (
-          <p className="mb-3 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-            {t("geo.clickMap")}
-          </p>
+          <div className="mb-3 space-y-2">
+            <MapsProvider apiKey={apiKey}>
+              <AddressSearch
+                onFound={(place) => {
+                  placeAt(place.lat, place.lng);
+                  setFound((n) => n + 1);
+                }}
+              />
+            </MapsProvider>
+            <p className="rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+              {t("geo.clickMap")}
+            </p>
+            <button type="button" onClick={cancelDraft} className="text-sm font-medium text-slate-500 underline dark:text-slate-400">
+              {t("geo.cancel")}
+            </button>
+          </div>
         )}
         <div className={`h-80 overflow-hidden rounded-2xl sm:h-96 ${placing ? "cursor-crosshair" : ""}`}>
           <MapsProvider apiKey={apiKey}>
@@ -177,6 +198,7 @@ export function GeofencesPage() {
               styles={theme === "dark" ? DARK_MAP_STYLE : MUTED_MAP_STYLE}
               onClick={handleMapClick}
             >
+              <ZoomOnFound found={found} />
               {visibleExisting.map((g) => {
                 if (g.type === "polygon") {
                   if (!g.path) return null;

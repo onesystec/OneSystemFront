@@ -655,7 +655,17 @@ export interface Trip {
 
 // --- Reports ---
 
-export const REPORT_TYPES = ["uso-diario", "chilometraggio", "eccessi-velocita", "fuori-orario"] as const;
+export const REPORT_TYPES = [
+  "uso-diario",
+  "chilometraggio",
+  "eccessi-velocita",
+  "fuori-orario",
+  "motore-acceso",
+  "zone",
+  "conducenti",
+  "lavoro-privato",
+  "passaggi",
+] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 /** How a column is shown: a day (YYYY-MM-DD), a time of day (HH:MM), text, a whole number, a number with one decimal, or a link. */
