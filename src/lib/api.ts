@@ -41,6 +41,8 @@ import type {
   WorkingHours,
   PlatformOrganization,
   PlatformOrganizationDetail,
+  ReportTable,
+  ReportType,
   Trip,
   FleetTag,
 } from "./types";
@@ -120,7 +122,7 @@ async function readAnswer<T>(res: Response): Promise<T> {
  * A call as the signed-in user. The login token is short, so it is renewed (with the refresh token) before it runs out, and a
  * 401 gets one renewal and a second try; only if the server refuses to renew is the session over.
  */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authorized(path: string, init: RequestInit = {}): Promise<Response> {
   let token = await getFreshToken();
   let res = await send(path, init, token);
 
@@ -138,7 +140,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     endSession();
     throw new ApiError(401, translate(rememberedLanguage(), "api.sessionExpired"));
   }
-  return readAnswer<T>(res);
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return readAnswer<T>(await authorized(path, init));
+}
+
+/** A file as the signed-in user (an Excel report): the same renewal and errors as any call, answered as bytes. */
+async function requestFile(path: string): Promise<Blob> {
+  const res = await authorized(path);
+  if (!res.ok) await readAnswer<never>(res);
+  return res.blob();
 }
 
 /** A call with no session behind it (signing in): a 401 here is a wrong password or code, not an ended session. */
@@ -451,6 +464,33 @@ export function getVehicleTollPassages(vehicleId: string, range: { from: Date; t
   if (range.to) params.set("to", range.to.toISOString());
   // Worked out from the route itself when asked: the passages the server stored stopped being recorded when detection was turned off.
   return request(`/vehicles/${vehicleId}/tolls?${params}`);
+}
+
+export interface ReportParams {
+  /** First and last day, YYYY-MM-DD (Italian time). */
+  from: string;
+  to: string;
+  /** One vehicle; without it, the whole fleet the person sees. */
+  vehicleId?: string;
+  fleetGroup?: string;
+}
+
+function reportQuery(params: ReportParams, format: "json" | "xlsx"): string {
+  const query = new URLSearchParams({ from: params.from, to: params.to, format, lang: rememberedLanguage() });
+  if (params.vehicleId) query.set("vehicleId", params.vehicleId);
+  if (params.fleetGroup) query.set("fleetGroup", params.fleetGroup);
+  return query.toString();
+}
+
+/** A fleet report as a table. */
+export async function getReport(type: ReportType, params: ReportParams): Promise<ReportTable> {
+  const { report } = await request<{ report: ReportTable }>(`/reports/${type}?${reportQuery(params, "json")}`);
+  return report;
+}
+
+/** The same report as an Excel file. */
+export function downloadReport(type: ReportType, params: ReportParams): Promise<Blob> {
+  return requestFile(`/reports/${type}?${reportQuery(params, "xlsx")}`);
 }
 
 /** The trips of a vehicle between two moments (to: now when omitted), oldest first. */

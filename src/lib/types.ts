@@ -652,3 +652,23 @@ export interface Trip {
   /** Seconds stopped since the previous trip ended; null for the first one of the list. */
   stoppedBeforeS: number | null;
 }
+
+// --- Reports ---
+
+export const REPORT_TYPES = ["uso-diario", "chilometraggio", "eccessi-velocita", "fuori-orario"] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+
+/** How a column is shown: a day (YYYY-MM-DD), a time of day (HH:MM), text, a whole number, a number with one decimal, or a link. */
+export type ReportColumnType = "text" | "date" | "time" | "int" | "dec1" | "link";
+export type ReportCell = string | number | null | { text: string; url: string };
+
+export interface ReportTable {
+  type: ReportType;
+  title: string;
+  from: string;
+  to: string;
+  columns: Array<{ key: string; label: string; type: ReportColumnType }>;
+  rows: Array<Record<string, ReportCell>>;
+  /** Lines to show under the table. */
+  notes: string[];
+}
