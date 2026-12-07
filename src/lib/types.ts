@@ -672,3 +672,13 @@ export interface ReportTable {
   /** Lines to show under the table. */
   notes: string[];
 }
+
+/** One day of a vehicle's score trend. */
+export interface TrendDay {
+  /** YYYY-MM-DD, Italian time. */
+  day: string;
+  drivingHours: number;
+  distanceKm: number;
+  /** Null for a day with too little driving to judge, or none. */
+  scores: { overall: number; speeding: number; harshBraking: number | null; harshAcceleration: number | null; harshCornering: number | null } | null;
+}

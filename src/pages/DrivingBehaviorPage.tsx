@@ -5,6 +5,7 @@ import { Panel } from "../components/analytics/Panel";
 import { FleetScoreTable, type FleetRow } from "../components/driving/FleetScoreTable";
 import { IncidentList } from "../components/driving/IncidentList";
 import { RoadStatsPanel } from "../components/driving/RoadStatsPanel";
+import { ScoreTrend } from "../components/driving/ScoreTrend";
 import { ScoreRing } from "../components/driving/ScoreRing";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
@@ -288,6 +289,17 @@ export function DrivingBehaviorPage() {
               />
             ))}
           </div>
+
+          {rangeDays >= 7 && selectedVehicleId && (
+            <ScoreTrend
+              vehicleId={selectedVehicleId}
+              days={rangeDays}
+              speedLimit={speedLimit}
+              selection={selection}
+              periodScore={scoreFor(current, selection)}
+              fromVelocity={fromVelocity}
+            />
+          )}
 
           <RoadStatsPanel vehicle={current} />
 

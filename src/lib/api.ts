@@ -44,6 +44,7 @@ import type {
   PlatformOrganizationDetail,
   ReportTable,
   ReportType,
+  TrendDay,
   Trip,
   FleetTag,
 } from "./types";
@@ -611,6 +612,12 @@ export function getDrivingStyle(query: DrivingStyleQuery = {}): Promise<DrivingS
 /** One vehicle's numbers (for OneSystec, carried out on the client that owns it). */
 export function getVehicleDrivingStyle(vehicleId: string, query: DrivingStyleQuery = {}): Promise<DrivingStyleResponse> {
   return request(`/vehicles/${vehicleId}/driving-style?${drivingStyleParams(query)}`);
+}
+
+/** How a vehicle's score went day by day. */
+export async function getVehicleScoreTrend(vehicleId: string, query: DrivingStyleQuery = {}): Promise<TrendDay[]> {
+  const { days } = await request<{ days: TrendDay[] }>(`/vehicles/${vehicleId}/driving-style/trend?${drivingStyleParams(query)}`);
+  return days;
 }
 
 export interface DrivingIncidentDto {
