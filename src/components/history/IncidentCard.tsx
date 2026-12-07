@@ -38,7 +38,8 @@ function Figures({ incident }: { incident: Incident }) {
     const over = speedLimit ? speed - speedLimit : 0;
     return (
       <div className="flex items-center justify-between gap-3">
-        {big(String(speed), "km/h")}
+        {/* The server gives one event per stretch over the limit: its fastest moment, at the time the stretch began. */}
+        {big(String(speed), "km/h max")}
         {speedLimit ? (
           <>
             <span
