@@ -1,3 +1,4 @@
+import type { Incident } from "./drivingBehavior";
 import { rememberedLanguage, translate, type MessageKey } from "../i18n";
 import { isNativeApp } from "./appFlavor";
 import { getRefreshToken, getToken } from "./auth";
@@ -618,6 +619,13 @@ export interface DrivingIncidentDto {
   lat: number;
   lng: number;
   detail: string;
+}
+
+/** The speeding and harsh manoeuvres of a vehicle between two moments (a trip's): the harsh ones only for who has the driving style. */
+export async function getIncidentsBetween(vehicleId: string, from: string, to: string): Promise<Incident[]> {
+  const params = new URLSearchParams({ from, to });
+  const { incidents } = await request<{ incidents: Incident[] }>(`/vehicles/${vehicleId}/incidents?${params}`);
+  return incidents;
 }
 
 export function getVehicleIncidents(vehicleId: string, query: DrivingStyleQuery = {}): Promise<{ incidents: DrivingIncidentDto[] }> {

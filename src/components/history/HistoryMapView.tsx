@@ -4,7 +4,7 @@ import { Box, Crosshair, ListOrdered, Map as MapIcon, Route } from "lucide-react
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
 import { MapsProvider } from "../MapsProvider";
-import { TripsPanel } from "./TripsPanel";
+import { TripsPanel, type TripEvent } from "./TripsPanel";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
 import { INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
@@ -46,6 +46,13 @@ interface HistoryMapViewProps {
   trips?: Trip[];
   activeTripIndex?: number | null;
   onSelectTrip?: (trip: Trip) => void;
+  /** What happened in the opened trip, listed under it; choosing one goes to its moment and place. */
+  tripEvents?: TripEvent[];
+  tripEventsLoading?: boolean;
+  tripEventsFailed?: boolean;
+  onSelectTripEvent?: (event: TripEvent) => void;
+  /** An incident to open on the map (chosen from a list): its pin's window opens and the map goes there. */
+  focusIncident?: Incident | null;
 }
 
 function incidentIcon(type: Incident["type"]): google.maps.Icon | undefined {
@@ -225,6 +232,17 @@ function tripPath(positions: Position[], trip: Trip): google.maps.LatLngLiteral[
   }).map((p) => ({ lat: p.lat, lng: p.lng }));
 }
 
+/** Goes to an incident chosen from a list. */
+function IncidentFocus({ incident }: { incident: Incident | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map || !incident) return;
+    map.panTo({ lat: incident.lat, lng: incident.lng });
+    if ((map.getZoom() ?? 0) < 15) map.setZoom(15);
+  }, [map, incident]);
+  return null;
+}
+
 /** Frames the trip that was opened (keeping the 3D tilt), leaving room for the list when it is open. */
 function TripFocus({ path, signal, listOpen }: { path: google.maps.LatLngLiteral[]; signal: number; listOpen: boolean }) {
   const map = useMap();
@@ -254,6 +272,11 @@ export function HistoryMapView({
   trips = [],
   activeTripIndex = null,
   onSelectTrip,
+  tripEvents = [],
+  tripEventsLoading = false,
+  tripEventsFailed = false,
+  onSelectTripEvent,
+  focusIncident = null,
 }: HistoryMapViewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const { theme } = useTheme();
@@ -267,6 +290,12 @@ export function HistoryMapView({
 
   // Another vehicle or period brings other events: a pin left open would point at nothing.
   useEffect(() => setOpenIncident(null), [incidents]);
+  useEffect(() => {
+    if (focusIncident) {
+      setFollow(false);
+      setOpenIncident(focusIncident);
+    }
+  }, [focusIncident]);
 
   // A different vehicle or period starts over, following the vehicle.
   useEffect(() => setFollow(true), [positions]);
@@ -332,6 +361,7 @@ export function HistoryMapView({
 
           {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
           <TripFocus path={activePath} signal={tripSignal} listOpen={tripsOpen} />
+          <IncidentFocus incident={focusIncident} />
 
           {positions.length > 1 && (
             <>
@@ -392,6 +422,10 @@ export function HistoryMapView({
           <TripsPanel
             trips={trips}
             activeIndex={activeTripIndex}
+            events={tripEvents}
+            eventsLoading={tripEventsLoading}
+            eventsFailed={tripEventsFailed}
+            onSelectEvent={(event) => onSelectTripEvent?.(event)}
             onClose={() => setTripsOpen(false)}
             onSelect={(trip) => {
               setFollow(false);

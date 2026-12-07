@@ -21,6 +21,9 @@ import { useFleet } from "../context/FleetContext";
 import { useLanguage, type MessageKey } from "../i18n";
 import { usePositionHistory } from "../hooks/usePositionHistory";
 import { useVehicleTrips } from "../hooks/useVehicleTrips";
+import { useTripIncidents } from "../hooks/useTripIncidents";
+import { tripEvents, type TripEvent } from "../components/history/TripsPanel";
+import type { Incident } from "../lib/drivingBehavior";
 import { usePlayback } from "../hooks/usePlayback";
 import { fleetDayOf, fleetEndOfDay, fleetStartOfDay, fleetToday, formatDateTime, formatTime } from "../lib/time";
 
@@ -87,13 +90,25 @@ function HistoryView({
   // The trips of the period (listed on the map); the one opened frames the map and playback starts where it began.
   const trips = useVehicleTrips(selectedVehicleId, from, to);
   const [activeTripIndex, setActiveTripIndex] = useState<number | null>(null);
-  useEffect(() => setActiveTripIndex(null), [selectedVehicleId, rangeKey]);
-  function selectTrip(trip: Trip) {
-    setActiveTripIndex(trip.index);
-    const start = new Date(trip.startedAt).getTime();
-    const at = history.findIndex((p) => new Date(p.ts).getTime() >= start);
+  const [focusIncident, setFocusIncident] = useState<Incident | null>(null);
+  useEffect(() => {
+    setActiveTripIndex(null);
+    setFocusIncident(null);
+  }, [selectedVehicleId, rangeKey]);
+  /** Playback to the first report at or after a moment. */
+  function seekTo(ts: string) {
+    const when = new Date(ts).getTime();
+    const at = history.findIndex((p) => new Date(p.ts).getTime() >= when);
     if (at >= 0) handleSeek(at);
   }
+  function selectTrip(trip: Trip) {
+    setActiveTripIndex(trip.index);
+    setFocusIncident(null);
+    seekTo(trip.startedAt);
+  }
+  // What happened in the opened trip: its speeding and harsh manoeuvres (pinned on the map) and the toll stations it went through.
+  const activeTrip = trips.find((trip) => trip.index === activeTripIndex) ?? null;
+  const activeIncidents = useTripIncidents(selectedVehicleId, activeTrip);
   // Every hook runs before the early return below: otherwise the first render after the fleet finishes loading would call more hooks
   // than the one before it, and React would stop the page.
   const [mapFull, toggleMapFull] = useInAppFullscreen();
@@ -117,6 +132,11 @@ function HistoryView({
   const { currentUser } = useAuth();
   const canSeeTolls = currentUser?.modules.includes("peajes" as never) ?? false;
   const tollPasses = useTollPasses(selectedVehicleId, from, to, canSeeTolls);
+  const openTripEvents = useMemo(() => (activeTrip ? tripEvents(activeTrip, activeIncidents.incidents, tollPasses) : []), [activeTrip, activeIncidents.incidents, tollPasses]);
+  function selectTripEvent(event: TripEvent) {
+    seekTo(event.ts);
+    setFocusIncident(event.kind === "incident" ? event.incident : null);
+  }
   const tollTrips = useMemo(() => {
     const trips: Array<{ toll: number; entry: (typeof tollPasses)[number]; exit: (typeof tollPasses)[number] | null }> = [];
     for (const p of tollPasses) {
@@ -222,6 +242,13 @@ function HistoryView({
               trips={trips}
               activeTripIndex={activeTripIndex}
               onSelectTrip={selectTrip}
+              tripEvents={openTripEvents}
+              tripEventsLoading={activeIncidents.loading}
+              tripEventsFailed={activeIncidents.failed}
+              onSelectTripEvent={selectTripEvent}
+              focusIncident={focusIncident}
+              incidents={activeIncidents.incidents}
+              onIncidentSelect={(incident) => seekTo(incident.ts)}
             />
           </div>
 

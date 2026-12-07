@@ -1,9 +1,11 @@
-import { Clock, MapPin, X } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../hooks/useAddress";
 import { useLanguage, useT } from "../../i18n";
+import { INCIDENT_COLORS, INCIDENT_LABELS, incidentDetail, type Incident } from "../../lib/drivingBehavior";
 import { formatDuration } from "../../lib/geo";
 import { fleetDayOf, formatDateTime, formatTime } from "../../lib/time";
+import type { TollPass } from "../../lib/tolls";
 import type { Trip } from "../../lib/types";
 
 /** Whether the element has been on screen (inside its scrolling list) at any time: addresses are only asked for rows that were seen. */
@@ -26,7 +28,7 @@ function Place({ lat, lng, seen, label }: { lat: number; lng: number; seen: bool
   if (!address) return null;
   return (
     <p className="flex items-start gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-      <span className="font-semibold text-slate-400 dark:text-slate-500">{label}</span>
+      {label && <span className="font-semibold text-slate-400 dark:text-slate-500">{label}</span>}
       <span className="min-w-0 truncate">{address}</span>
     </p>
   );
@@ -62,11 +64,92 @@ function TripRow({ trip, active, onSelect }: { trip: Trip; active: boolean; onSe
   );
 }
 
+/** What happened in a trip, in the order it happened: speeding and harsh manoeuvres, and the toll stations gone through. */
+export type TripEvent = { kind: "incident"; ts: string; incident: Incident } | { kind: "toll"; ts: string; toll: TollPass };
+
+/** The events of the opened trip, merged with its toll stations. */
+export function tripEvents(trip: Trip, incidents: readonly Incident[], tolls: readonly TollPass[]): TripEvent[] {
+  const start = new Date(trip.startedAt).getTime();
+  const end = new Date(trip.endedAt).getTime();
+  const inTrip = (ts: string) => {
+    const at = new Date(ts).getTime();
+    return at >= start && at <= end;
+  };
+  return [
+    ...incidents.filter((i) => inTrip(i.ts)).map((incident): TripEvent => ({ kind: "incident", ts: incident.ts, incident })),
+    ...tolls.filter((toll) => inTrip(toll.ts)).map((toll): TripEvent => ({ kind: "toll", ts: toll.ts, toll })),
+  ].sort((a, b) => new Date(a.ts).getTime() - new Date(b.ts).getTime());
+}
+
+function EventRow({ event, onSelect }: { event: TripEvent; onSelect: () => void }) {
+  const t = useT();
+  const { locale } = useLanguage();
+  const [ref, seen] = useSeen<HTMLButtonElement>();
+  const place = event.kind === "incident" ? event.incident : event.toll;
+  const color = event.kind === "incident" ? INCIDENT_COLORS[event.incident.type] : "#f59e0b";
+  const title =
+    event.kind === "incident"
+      ? t(INCIDENT_LABELS[event.incident.type])
+      : `${t("history.toll")} · ${t(event.toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}`;
+  const detail = event.kind === "incident" ? incidentDetail(t, event.incident) : event.toll.name || t("history.tollUnnamed");
+  return (
+    <button ref={ref} type="button" onClick={onSelect} className="flex w-full items-start gap-2 rounded-lg px-2 py-1 text-left hover:bg-slate-900/5 dark:hover:bg-white/10">
+      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">{title}</span>
+          <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">{formatTime(event.ts, locale)}</span>
+        </span>
+        <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{detail}</span>
+        <Place lat={place.lat} lng={place.lng} seen={seen} label="" />
+      </span>
+    </button>
+  );
+}
+
+/** Under the opened trip: its events, or why there are none yet. */
+function TripEvents({ events, loading, failed, onSelect }: { events: TripEvent[]; loading: boolean; failed: boolean; onSelect: (event: TripEvent) => void }) {
+  const t = useT();
+  return (
+    <div className="mx-2 mb-1 border-l-2 border-blue-400/40 pl-2">
+      {loading && <p className="px-2 py-1 text-[11px] text-slate-500 dark:text-slate-400">{t("history.eventsLoading")}</p>}
+      {failed && <p className="px-2 py-1 text-[11px] text-amber-600 dark:text-amber-400">{t("history.eventsFailed")}</p>}
+      {!loading && !failed && events.length === 0 && (
+        <p className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          {t("history.eventsNone")}
+        </p>
+      )}
+      {!loading && events.length > 0 && <p className="px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{t("history.events", { count: events.length })}</p>}
+      {!loading && events.map((event, i) => <EventRow key={`${event.ts}-${i}`} event={event} onSelect={() => onSelect(event)} />)}
+    </div>
+  );
+}
+
 /**
  * The trips of the period beside the route, newest day first (like the rest of the list, newest trip first within a day): when each began
- * and ended, how long and how far, the stops between them and where they started and ended. A trip opens on the map and in playback.
+ * and ended, how long and how far, the stops between them and where they started and ended. A trip opens on the map and in playback, and shows what happened in it.
  */
-export function TripsPanel({ trips, activeIndex, onSelect, onClose }: { trips: Trip[]; activeIndex: number | null; onSelect: (trip: Trip) => void; onClose: () => void }) {
+export function TripsPanel({
+  trips,
+  activeIndex,
+  onSelect,
+  onClose,
+  events,
+  eventsLoading,
+  eventsFailed,
+  onSelectEvent,
+}: {
+  trips: Trip[];
+  activeIndex: number | null;
+  onSelect: (trip: Trip) => void;
+  onClose: () => void;
+  /** What happened in the opened trip. */
+  events: TripEvent[];
+  eventsLoading: boolean;
+  eventsFailed: boolean;
+  onSelectEvent: (event: TripEvent) => void;
+}) {
   const t = useT();
   const { locale } = useLanguage();
 
@@ -108,6 +191,7 @@ export function TripsPanel({ trips, activeIndex, onSelect, onClose }: { trips: T
             {group.trips.map((trip) => (
               <div key={trip.index}>
                 <TripRow trip={trip} active={trip.index === activeIndex} onSelect={() => onSelect(trip)} />
+                {trip.index === activeIndex && <TripEvents events={events} loading={eventsLoading} failed={eventsFailed} onSelect={onSelectEvent} />}
                 {trip.stoppedBeforeS !== null && fleetDayOf(trip.startedAt) === group.day && trip.index > 1 && trip.stoppedBeforeS >= 60 && (
                   <p className="flex items-center gap-1 px-4 py-0.5 text-[11px] text-slate-400 dark:text-slate-500">
                     <Clock className="h-3 w-3" />
