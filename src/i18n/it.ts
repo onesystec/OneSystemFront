@@ -1424,5 +1424,15 @@ export const it: Record<MessageKey, string> = {
   "live.noPosition": "Il veicolo non ha ancora inviato la posizione",
   "live.recenter": "Segui il veicolo",
   "home.noPlate": "{count} dispositivi senza targa non sono contati",
+  "reports.auto": "Mandamelo in automatico",
+  "reports.auto.off": "Mai",
+  "reports.auto.daily": "Ogni giorno",
+  "reports.auto.weekly": "Ogni settimana",
+  "reports.auto.monthly": "Ogni mese",
+  "reports.auto.offHint": "Spento: non arriva nessuna e-mail.",
+  "reports.auto.dailyHint": "Ogni mattina il giorno prima, in Excel e con tutti i veicoli, a {email}.",
+  "reports.auto.weeklyHint": "Il lunedì mattina la settimana prima, in Excel e con tutti i veicoli, a {email}.",
+  "reports.auto.monthlyHint": "Il primo del mese il mese prima, in Excel e con tutti i veicoli, a {email}.",
+  "reports.auto.failed": "Non è stato possibile salvare la scelta.",
   // @@END
 };

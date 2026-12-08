@@ -4,11 +4,12 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AddressSearch, type FoundPlace } from "../components/AddressSearch";
 import { addDays, type Day } from "../components/history/RangeCalendar";
 import { MapsProvider } from "../components/MapsProvider";
+import { AutoSend } from "../components/reports/AutoSend";
 import { ReportRows } from "../components/reports/ReportRows";
 import { useHideHubBar } from "../components/SectionHub";
 import { useFleet } from "../context/FleetContext";
 import { useT, type MessageKey } from "../i18n";
-import { downloadReport, emailReport, getReport, getReportEmailStatus } from "../lib/api";
+import { downloadReport, emailReport, getReport, getReportEmailStatus, getReportSchedules, type ReportFrequency } from "../lib/api";
 import { BACK_BUTTON } from "../lib/backButton";
 import { reportToCsv } from "../lib/reportCsv";
 import { fleetToday } from "../lib/time";
@@ -53,6 +54,14 @@ export function ReportsPage() {
   const navigate = useNavigate();
   const wanted = params.get("report");
   const type = REPORT_TYPES.find((key) => key === wanted);
+  // Which ones already arrive by themselves, said in the list. Asked again on coming back from one.
+  const [automatic, setAutomatic] = useState<Partial<Record<ReportType, ReportFrequency>>>({});
+  useEffect(() => {
+    if (type) return;
+    getReportSchedules()
+      .then((answer) => setAutomatic(Object.fromEntries(answer.schedules.map((s) => [s.type, s.frequency]))))
+      .catch(() => setAutomatic({}));
+  }, [type]);
 
   function open(key: ReportType) {
     const next = new URLSearchParams(params);
@@ -86,6 +95,12 @@ export function ReportsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-slate-900 dark:text-white">{t(`reports.type.${key}` as MessageKey)}</span>
                     <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
+                    {automatic[key] && (
+                      <span className="mt-1 flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
+                        <Mail className="h-3 w-3" />
+                        {t(`reports.auto.${automatic[key]}` as MessageKey)}
+                      </span>
+                    )}
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </button>
@@ -338,6 +353,7 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
         </div>
         {problem && <p className="text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
         {busy === "show" && <p className="text-xs text-slate-500 lg:hidden dark:text-slate-400">{t("reports.slow")}</p>}
+        <AutoSend type={type} />
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}

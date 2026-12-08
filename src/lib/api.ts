@@ -513,6 +513,17 @@ export function emailReport(type: ReportType, params: ReportParams): Promise<{ s
   return request(`/reports/${type}/email?${reportQuery(params, "xlsx")}`, { method: "POST" });
 }
 
+export type ReportFrequency = "daily" | "weekly" | "monthly";
+
+/** The reports that reach the signed-in person's email by themselves. */
+export function getReportSchedules(): Promise<{ available: boolean; to: string | null; schedules: Array<{ type: ReportType; frequency: ReportFrequency }> }> {
+  return request("/reports/schedules");
+}
+
+export function setReportSchedule(type: ReportType, frequency: ReportFrequency | "off"): Promise<unknown> {
+  return request(`/reports/${type}/schedule`, { method: "PUT", body: JSON.stringify({ frequency }) });
+}
+
 /** The trips of a vehicle between two moments (to: now when omitted), oldest first, and what all of the period's trips add up to. */
 export function getVehicleTripsAndTotals(vehicleId: string, range: { from: Date; to?: Date }): Promise<{ trips: Trip[]; totals?: TripTotals }> {
   const params = new URLSearchParams({ from: range.from.toISOString() });

@@ -1425,6 +1425,16 @@ export const es = {
   "live.noPosition": "El vehículo todavía no envió su posición",
   "live.recenter": "Seguir el vehículo",
   "home.noPlate": "{count} dispositivos sin matrícula no se cuentan",
+  "reports.auto": "Envíamelo solo",
+  "reports.auto.off": "Nunca",
+  "reports.auto.daily": "Cada día",
+  "reports.auto.weekly": "Cada semana",
+  "reports.auto.monthly": "Cada mes",
+  "reports.auto.offHint": "Apagado: no llega ningún correo.",
+  "reports.auto.dailyHint": "Cada mañana el día anterior, en Excel y con todos los vehículos, a {email}.",
+  "reports.auto.weeklyHint": "El lunes por la mañana la semana anterior, en Excel y con todos los vehículos, a {email}.",
+  "reports.auto.monthlyHint": "El día 1 el mes anterior, en Excel y con todos los vehículos, a {email}.",
+  "reports.auto.failed": "No se pudo guardar la elección.",
   // @@END
 } as const satisfies Record<string, string>;
 
