@@ -1,3 +1,4 @@
+import { BACK_BUTTON } from "../lib/backButton";
 import { deviceLabel } from "../lib/deviceLabel";
 import { ArrowLeft, Gauge } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -84,7 +85,7 @@ function ProfileView({ id }: { id: string }) {
     <div className="p-4 sm:p-6 lg:p-8">
       <Link
         to="/vehiculos?tab=flotta"
-        className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+        className={`mb-3 ${BACK_BUTTON}`}
       >
         <ArrowLeft className="h-4 w-4" />
         {t("vehicleProfile.back")}

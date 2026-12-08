@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, Circle, Pencil, RefreshCw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { BACK_BUTTON } from "../lib/backButton";
 import { DeviceSourceBadge } from "../components/DeviceSourceBadge";
 import { GreenDrivingPanel, supportsGreenDriving } from "../components/GreenDrivingPanel";
 import { ImmobilizerPanel } from "../components/ImmobilizerPanel";
@@ -120,7 +121,7 @@ export function DeviceDetailPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-        <Link to="/dispositivos?tab=dispositivos" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:underline">
+        <Link to="/dispositivos?tab=dispositivos" className={`mb-4 ${BACK_BUTTON}`}>
           <ArrowLeft className="h-4 w-4" /> {t("dd.devices")}
         </Link>
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -142,7 +143,7 @@ export function DeviceDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-      <Link to="/dispositivos?tab=dispositivos" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:underline dark:text-slate-400">
+      <Link to="/dispositivos?tab=dispositivos" className={`mb-3 ${BACK_BUTTON}`}>
         <ArrowLeft className="h-4 w-4" /> {t("dd.devices")}
       </Link>
 

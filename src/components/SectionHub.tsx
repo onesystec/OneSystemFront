@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
+import { BACK_BUTTON } from "../lib/backButton";
 
 export interface HubView {
   key: string;
@@ -11,7 +12,7 @@ export interface HubView {
   content: ReactNode;
 }
 
-/** A view that has its own way back (the route of a vehicle's Storico) asks the hub to drop its back bar while it is shown. */
+/** A view that has its own way back (the route of a vehicle's Storico) asks the hub to drop its back button while it is shown. */
 const HideHubBarContext = createContext<(hidden: boolean) => void>(() => {});
 
 export function useHideHubBar() {
@@ -42,12 +43,8 @@ export function SectionHub({ title, hint, views }: { title: string; hint?: strin
     return (
       <div className="flex h-full flex-col">
         {!barHidden && (
-          <div className="shrink-0 border-b border-white/70 bg-white/45 px-4 py-2.5 sm:px-6 lg:px-8 dark:border-white/5 dark:bg-white/[0.03]">
-            <button
-              type="button"
-              onClick={() => go(null)}
-              className="inline-flex items-center gap-1.5 rounded-lg py-1 pr-2 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            >
+          <div className="shrink-0 px-4 pt-3 sm:px-6 lg:px-8">
+            <button type="button" onClick={() => go(null)} className={BACK_BUTTON}>
               <ArrowLeft className="h-4 w-4" /> {title}
             </button>
           </div>
