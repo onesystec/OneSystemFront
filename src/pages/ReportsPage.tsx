@@ -4,13 +4,15 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AddressSearch, type FoundPlace } from "../components/AddressSearch";
 import { addDays, type Day } from "../components/history/RangeCalendar";
 import { MapsProvider } from "../components/MapsProvider";
+import { ReportRows } from "../components/reports/ReportRows";
 import { useHideHubBar } from "../components/SectionHub";
 import { useFleet } from "../context/FleetContext";
-import { useLanguage, useT, type MessageKey } from "../i18n";
+import { useT, type MessageKey } from "../i18n";
 import { downloadReport, emailReport, getReport, getReportEmailStatus } from "../lib/api";
+import { BACK_BUTTON } from "../lib/backButton";
 import { reportToCsv } from "../lib/reportCsv";
 import { fleetToday } from "../lib/time";
-import { REPORT_TYPES, type ReportCell, type ReportColumnType, type ReportTable, type ReportType } from "../lib/types";
+import { REPORT_TYPES, type ReportTable, type ReportType } from "../lib/types";
 
 const TYPE_ICON: Record<ReportType, ReactNode> = {
   "uso-diario": <CalendarDays className="h-5 w-5" />,
@@ -37,18 +39,8 @@ const RADII = [50, 150, 300, 1000];
 /** A whole fleet's report reads each vehicle's positions: a month at most; one vehicle, three months (what the server accepts). */
 const MAX_FLEET_DAYS = 31;
 const MAX_VEHICLE_DAYS = 93;
-/** The table on screen is a look; the Excel file has every row. */
-const PREVIEW_ROWS = 200;
 
 const daysIn = (from: Day, to: Day) => Math.round((new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86_400_000) + 1;
-
-function cellText(type: ReportColumnType, cell: ReportCell, locale: string): string {
-  if (cell === null || cell === undefined) return "";
-  if (typeof cell === "object") return cell.text;
-  if (type === "date" && typeof cell === "string") return `${cell.slice(8, 10)}/${cell.slice(5, 7)}/${cell.slice(0, 4)}`;
-  if (typeof cell === "number") return cell.toLocaleString(locale, type === "dec1" ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 0 });
-  return cell;
-}
 
 /**
  * Reports of the fleet, in two steps: first which one (a plain list), then for it only the days and the vehicle. The chosen report is in
@@ -106,10 +98,12 @@ export function ReportsPage() {
   );
 }
 
-/** One report: the few things it needs, one button, and under it the table with what can be done with it. */
+/**
+ * One report: the few things it needs, one button, and under it the rows with what can be done with them. On a computer the choices lie
+ * across the page and the rows take all the width and height left.
+ */
 function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) {
   const t = useT();
-  const { locale } = useLanguage();
   const { filteredVehicles: vehicles, geofences } = useFleet();
   const today = fleetToday();
   // This screen has its own way back, to the list of reports.
@@ -225,19 +219,19 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
   const secondary = "flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10";
 
   return (
-    <div className="styled-scrollbar h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="mb-4 flex items-center gap-3">
-        <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10">
+    <div className="styled-scrollbar h-full overflow-y-auto p-4 sm:p-6 lg:flex lg:flex-col">
+      <div className="mb-4 flex shrink-0 items-center gap-3">
+        <button type="button" onClick={onBack} className={BACK_BUTTON}>
           <ArrowLeft className="h-4 w-4" />
           {t("hub.reports")}
         </button>
         <h1 className="min-w-0 text-lg leading-tight font-semibold text-slate-900 dark:text-white">{t(`reports.type.${type}` as MessageKey)}</h1>
       </div>
-      <div className="mb-4 max-w-2xl space-y-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
+      <div className="mb-4 shrink-0 space-y-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
         {/* In the card: over the wallpaper it could hardly be read. */}
         <p className="text-sm text-slate-500 dark:text-slate-400">{t(`reports.type.${type}.hint` as MessageKey)}</p>
         {type === "passaggi" && (
-          <div>
+          <div className="max-w-2xl">
             <p className={question}>{t("reports.where")}</p>
             {apiKey && (
               <MapsProvider apiKey={apiKey}>
@@ -285,6 +279,7 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
           </div>
         )}
 
+        <div className="space-y-4 lg:flex lg:flex-wrap lg:items-start lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
         <div>
           <p className={question}>{t("reports.when")}</p>
           <div className="flex flex-wrap gap-2">
@@ -311,7 +306,7 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
           )}
         </div>
 
-        <div>
+        <div className={`lg:max-w-xl lg:flex-1 ${fleets.length > 1 ? "lg:min-w-[22rem]" : "lg:min-w-[13rem]"}`}>
           <p className={question}>{t("reports.which")}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             {fleets.length > 1 && (
@@ -336,80 +331,60 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
           </div>
         </div>
 
-        <button type="button" onClick={() => void show()} disabled={blocked} className="brand-button flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-50">
+        <button type="button" onClick={() => void show()} disabled={blocked} className="brand-button flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-50 lg:ml-auto lg:w-auto lg:self-end lg:px-8">
           {busy === "show" && <Loader2 className="h-4 w-4 animate-spin" />}
           {t("reports.show")}
         </button>
+        </div>
         {problem && <p className="text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
-        {busy === "show" && <p className="text-xs text-slate-500 dark:text-slate-400">{t("reports.slow")}</p>}
+        {busy === "show" && <p className="text-xs text-slate-500 lg:hidden dark:text-slate-400">{t("reports.slow")}</p>}
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
+      {/* On a computer, the room the rows will take says what to do meanwhile. */}
+      {!report && (
+        <div className="hidden min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-white bg-white p-6 text-center shadow-sm lg:flex dark:border-white/10 dark:bg-[#111729]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+            {busy === "show" ? <Loader2 className="h-6 w-6 animate-spin" /> : TYPE_ICON[type]}
+          </span>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t(busy === "show" ? "reports.slow" : "reports.willAppear")}</p>
+        </div>
+      )}
+
       {report && (
-        <div ref={result} className="rounded-2xl border border-white bg-white shadow-sm dark:border-white/10 dark:bg-[#111729]">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">{report.title}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t("reports.rows", { count: report.rows.length })}</p>
-          </div>
-          {/* What can be done with the table comes with the table, not before there is one. */}
-          {report.rows.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-4 pt-3">
-              <button type="button" onClick={() => void download("xlsx")} disabled={blocked} className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50">
-                {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {t("reports.download")}
-              </button>
-              {mail?.available && (
-                <button type="button" onClick={() => void send()} disabled={blocked} title={mail.to ? t("reports.emailTo", { email: mail.to }) : undefined} className={secondary}>
-                  {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  {t("reports.email")}
-                </button>
-              )}
-              <button type="button" onClick={() => void download("csv")} disabled={blocked} className={secondary}>
-                {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {t("reports.downloadCsv")}
-              </button>
+        <div ref={result} className="rounded-2xl border border-white bg-white shadow-sm lg:flex lg:min-h-[22rem] lg:flex-1 lg:flex-col dark:border-white/10 dark:bg-[#111729]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4">
+            <div className="flex items-baseline gap-3 max-md:w-full max-md:justify-between">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{report.title}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t("reports.rows", { count: report.rows.length })}</p>
             </div>
-          )}
+            {/* What can be done with the table comes with the table, not before there is one. */}
+            {report.rows.length > 0 && (
+              <div className="flex flex-wrap gap-2 md:ml-auto">
+                <button type="button" onClick={() => void download("xlsx")} disabled={blocked} className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50">
+                  {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  {t("reports.download")}
+                </button>
+                {mail?.available && (
+                  <button type="button" onClick={() => void send()} disabled={blocked} title={mail.to ? t("reports.emailTo", { email: mail.to }) : undefined} className={secondary}>
+                    {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                    {t("reports.email")}
+                  </button>
+                )}
+                <button type="button" onClick={() => void download("csv")} disabled={blocked} className={secondary}>
+                  {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  {t("reports.downloadCsv")}
+                </button>
+              </div>
+            )}
+          </div>
           {sentTo && !busy && <p className="px-4 pt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("reports.emailSent", { email: sentTo })}</p>}
           {report.rows.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-slate-500 dark:text-slate-400">{t("reports.empty")}</p>
+            <p className="px-4 py-6 text-sm text-slate-500 lg:flex-1 dark:text-slate-400">{t("reports.empty")}</p>
           ) : (
-            <div className="styled-scrollbar max-h-[28rem] overflow-auto px-2 pt-2 pb-3">
-              <table className="w-full min-w-max text-left text-sm">
-                <thead className="sticky top-0 bg-white text-xs text-slate-500 dark:bg-[#111729] dark:text-slate-400">
-                  <tr>
-                    {report.columns.map((column) => (
-                      <th key={column.key} className={`px-3 py-2 font-medium whitespace-nowrap ${column.type === "int" || column.type === "dec1" ? "text-right" : ""}`}>
-                        {column.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
-                  {report.rows.slice(0, PREVIEW_ROWS).map((row, i) => (
-                    <tr key={i}>
-                      {report.columns.map((column) => {
-                        const cell = row[column.key] ?? null;
-                        return (
-                          <td key={column.key} className={`px-3 py-1.5 whitespace-nowrap text-slate-700 tabular-nums dark:text-slate-300 ${column.type === "int" || column.type === "dec1" ? "text-right" : ""}`}>
-                            {cell && typeof cell === "object" ? (
-                              <a href={cell.url} target="_blank" rel="noreferrer" className="text-blue-600 underline dark:text-blue-400">
-                                {cell.text}
-                              </a>
-                            ) : (
-                              cellText(column.type, cell, locale)
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ReportRows report={report} />
           )}
-          {report.rows.length > PREVIEW_ROWS && <p className="px-4 pb-2 text-xs text-slate-500 dark:text-slate-400">{t("reports.showing", { shown: PREVIEW_ROWS, count: report.rows.length })}</p>}
           <div className="space-y-1 px-4 pb-4 text-xs text-slate-500 dark:text-slate-400">
             {report.notes.map((note) => (
               <p key={note}>{note}</p>
