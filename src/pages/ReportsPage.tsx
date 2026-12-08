@@ -1,8 +1,10 @@
-import { Briefcase, CalendarDays, Clock, Download, Fuel, Gauge, Loader2, Mail, MapPin, MapPinned, Route, UserRound } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, Briefcase, CalendarDays, ChevronRight, Clock, Download, Fuel, Gauge, Loader2, Mail, MapPin, MapPinned, Route, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AddressSearch, type FoundPlace } from "../components/AddressSearch";
 import { addDays, type Day } from "../components/history/RangeCalendar";
 import { MapsProvider } from "../components/MapsProvider";
+import { useHideHubBar } from "../components/SectionHub";
 import { useFleet } from "../context/FleetContext";
 import { useLanguage, useT, type MessageKey } from "../i18n";
 import { downloadReport, emailReport, getReport, getReportEmailStatus } from "../lib/api";
@@ -21,6 +23,13 @@ const TYPE_ICON: Record<ReportType, ReactNode> = {
   "lavoro-privato": <Briefcase className="h-5 w-5" />,
   passaggi: <MapPin className="h-5 w-5" />,
 };
+
+/** The reports by what one wants to know, so the right one is found without reading all nine. */
+const GROUPS: Array<{ title: MessageKey; types: ReportType[] }> = [
+  { title: "reports.group.use", types: ["uso-diario", "chilometraggio", "lavoro-privato"] },
+  { title: "reports.group.driving", types: ["eccessi-velocita", "motore-acceso", "fuori-orario"] },
+  { title: "reports.group.places", types: ["zone", "passaggi", "conducenti"] },
+];
 
 /** How near the address counts, in metres. */
 const RADII = [50, 150, 300, 1000];
@@ -41,14 +50,71 @@ function cellText(type: ReportColumnType, cell: ReportCell, locale: string): str
   return cell;
 }
 
-/** Reports of the fleet: what each vehicle did, as a table to look at and as an Excel file to keep. */
+/**
+ * Reports of the fleet, in two steps: first which one (a plain list), then for it only the days and the vehicle. The chosen report is in
+ * the address, so Back returns to the list.
+ */
 export function ReportsPage() {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const wanted = params.get("report");
+  const type = REPORT_TYPES.find((key) => key === wanted);
+
+  function open(key: ReportType) {
+    const next = new URLSearchParams(params);
+    next.set("report", key);
+    setParams(next, { state: { fromList: true } });
+  }
+  function back() {
+    if ((location.state as { fromList?: boolean } | null)?.fromList) {
+      navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete("report");
+    setParams(next, { replace: true });
+  }
+
+  if (type) return <ReportForm key={type} type={type} onBack={back} />;
+
+  return (
+    <div className="styled-scrollbar h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{t("reports.ask")}</h1>
+      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{t("reports.askHint")}</p>
+      <div className="grid gap-5 lg:grid-cols-3">
+        {GROUPS.map((group) => (
+          <section key={group.title}>
+            <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t(group.title)}</h2>
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white bg-white shadow-sm dark:divide-white/10 dark:border-white/10 dark:bg-[#111729]">
+              {group.types.map((key) => (
+                <button key={key} type="button" onClick={() => open(key)} className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-white/5 dark:active:bg-white/10">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">{TYPE_ICON[key]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-white">{t(`reports.type.${key}` as MessageKey)}</span>
+                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One report: the few things it needs, one button, and under it the table with what can be done with it. */
+function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) {
   const t = useT();
   const { locale } = useLanguage();
   const { filteredVehicles: vehicles, geofences } = useFleet();
   const today = fleetToday();
+  // This screen has its own way back, to the list of reports.
+  useHideHubBar();
 
-  const [type, setType] = useState<ReportType>("uso-diario");
   const [from, setFrom] = useState<Day>(addDays(today, -6));
   const [to, setTo] = useState<Day>(today);
   const [vehicleId, setVehicleId] = useState("");
@@ -60,6 +126,8 @@ export function ReportsPage() {
   const [radius, setRadius] = useState(150);
   const [mail, setMail] = useState<{ available: boolean; to: string | null } | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  /** The person wants dates of their own: only then are the two date fields shown. */
+  const [custom, setCustom] = useState(false);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const savedPlaces = useMemo(() => geofences.filter((g) => g.type === "circle" && g.lat != null && g.lng != null), [geofences]);
 
@@ -85,8 +153,8 @@ export function ReportsPage() {
     ...(type === "passaggi" && place ? { point: { ...place, radius } } : {}),
   };
 
-  const pick = (key: ReportType) => {
-    setType(key);
+  /** What is asked changed: the table and the messages were about something else. */
+  const changed = () => {
     setReport(null);
     setError(null);
     setSentTo(null);
@@ -112,7 +180,12 @@ export function ReportsPage() {
     { label: "reports.thisMonth", from: `${today.slice(0, 8)}01`, to: today },
   ];
 
-  const chosenPreset = presets.findIndex((preset) => preset.from === from && preset.to === to);
+  const chosenPreset = custom ? -1 : presets.findIndex((preset) => preset.from === from && preset.to === to);
+  // On a phone the table opens under the button, out of sight: bring it up.
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (report) result.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [report]);
 
   async function show() {
     setBusy("show");
@@ -145,70 +218,38 @@ export function ReportsPage() {
     }
   }
 
-  const field = "field-input rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white";
+  const field = "field-input w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-white/5 dark:text-white";
   const chip = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-medium transition ${active ? "bg-slate-900 text-white dark:bg-blue-600" : "bg-white text-slate-500 hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-400 dark:hover:bg-white/10"}`;
+    `rounded-full border px-3.5 py-2 text-sm font-medium transition ${active ? "border-transparent bg-slate-900 text-white dark:bg-blue-600" : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"}`;
+  const question = "mb-2 text-sm font-semibold text-slate-900 dark:text-white";
+  const secondary = "flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10";
 
   return (
     <div className="styled-scrollbar h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{t("hub.reports")}</h1>
-      <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{t("hub.reportsDesc")}</p>
-
-      {/* On a phone nine cards would fill the screen: there the report is picked from a list. */}
-      <select
-        value={type}
-        onChange={(e) => pick(e.target.value as ReportType)}
-        aria-label={t("hub.reports")}
-        className="field-input mb-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold sm:hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-      >
-        {REPORT_TYPES.map((key) => (
-          <option key={key} value={key}>
-            {t(`reports.type.${key}` as MessageKey)}
-          </option>
-        ))}
-      </select>
-      <div className="mb-5 hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-        {REPORT_TYPES.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => pick(key)}
-            aria-pressed={key === type}
-            className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
-              key === type
-                ? "border-blue-400 bg-blue-50 ring-2 ring-blue-400/30 dark:border-blue-500/50 dark:bg-blue-500/10"
-                : "border-white bg-white shadow-sm hover:border-slate-200 dark:border-white/10 dark:bg-[#111729] dark:hover:border-white/20"
-            }`}
-          >
-            <span className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400">{TYPE_ICON[key]}</span>
-            <span>
-              <span className="block text-sm font-semibold text-slate-900 dark:text-white">{t(`reports.type.${key}` as MessageKey)}</span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">{t(`reports.type.${key}.hint` as MessageKey)}</span>
-            </span>
-          </button>
-        ))}
+      <div className="mb-4 flex items-center gap-3">
+        <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-[#111729] dark:text-slate-200 dark:hover:bg-white/10">
+          <ArrowLeft className="h-4 w-4" />
+          {t("hub.reports")}
+        </button>
+        <h1 className="min-w-0 text-lg leading-tight font-semibold text-slate-900 dark:text-white">{t(`reports.type.${type}` as MessageKey)}</h1>
       </div>
-
-      {/* On a phone the list is just names: the chosen one says here what it holds. */}
-      <p className="mb-4 text-xs text-slate-500 sm:hidden dark:text-slate-400">{t(`reports.type.${type}.hint` as MessageKey)}</p>
-
-      <div className="mb-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
+      <div className="mb-4 max-w-2xl space-y-4 rounded-2xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111729]">
+        {/* In the card: over the wallpaper it could hardly be read. */}
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t(`reports.type.${type}.hint` as MessageKey)}</p>
         {type === "passaggi" && (
-          <div className="mb-4 border-b border-slate-100 pb-4 dark:border-white/10">
-            <p className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">{t("reports.where")}</p>
-            <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
-              <div className="min-w-0 flex-1">
-                {apiKey && (
-                  <MapsProvider apiKey={apiKey}>
-                    <AddressSearch
-                      onFound={(found) => {
-                        setPlace(found);
-                        setReport(null);
-                      }}
-                    />
-                  </MapsProvider>
-                )}
-              </div>
+          <div>
+            <p className={question}>{t("reports.where")}</p>
+            {apiKey && (
+              <MapsProvider apiKey={apiKey}>
+                <AddressSearch
+                  onFound={(found) => {
+                    setPlace(found);
+                    changed();
+                  }}
+                />
+              </MapsProvider>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
               {savedPlaces.length > 0 && (
                 <select
                   value=""
@@ -216,10 +257,10 @@ export function ReportsPage() {
                     const saved = savedPlaces.find((g) => g.id === e.target.value);
                     if (!saved) return;
                     setPlace({ lat: saved.lat!, lng: saved.lng!, label: saved.name });
-                    setReport(null);
+                    changed();
                   }}
                   aria-label={t("reports.savedPlace")}
-                  className={field}
+                  className={`${field} sm:w-auto`}
                 >
                   <option value="">{t("reports.savedPlace")}</option>
                   {savedPlaces.map((g) => (
@@ -229,7 +270,7 @@ export function ReportsPage() {
                   ))}
                 </select>
               )}
-              <select value={radius} onChange={(e) => { setRadius(Number(e.target.value)); setReport(null); }} aria-label={t("reports.radius")} className={field}>
+              <select value={radius} onChange={(e) => { setRadius(Number(e.target.value)); changed(); }} aria-label={t("reports.radius")} className={`${field} sm:w-auto`}>
                 {RADII.map((meters) => (
                   <option key={meters} value={meters}>
                     {t("reports.within", { meters })}
@@ -243,26 +284,38 @@ export function ReportsPage() {
             </p>
           </div>
         )}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {presets.map((preset, index) => (
-            <button key={preset.label} type="button" className={chip(index === chosenPreset)} onClick={() => { setFrom(preset.from); setTo(preset.to); }}>
-              {t(preset.label)}
+
+        <div>
+          <p className={question}>{t("reports.when")}</p>
+          <div className="flex flex-wrap gap-2">
+            {presets.map((preset, index) => (
+              <button key={preset.label} type="button" aria-pressed={index === chosenPreset} className={chip(index === chosenPreset)} onClick={() => { setCustom(false); setFrom(preset.from); setTo(preset.to); changed(); }}>
+                {t(preset.label)}
+              </button>
+            ))}
+            <button type="button" aria-pressed={custom} className={chip(custom)} onClick={() => setCustom(true)}>
+              {t("reports.customDates")}
             </button>
-          ))}
+          </div>
+          {custom && (
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:max-w-sm">
+              <label className="text-xs text-slate-500 dark:text-slate-400">
+                {t("reports.from")}
+                <input type="date" value={from} max={today} onChange={(e) => { if (e.target.value) { setFrom(e.target.value); changed(); } }} className={`${field} mt-1 block`} />
+              </label>
+              <label className="text-xs text-slate-500 dark:text-slate-400">
+                {t("reports.to")}
+                <input type="date" value={to} max={today} onChange={(e) => { if (e.target.value) { setTo(e.target.value); changed(); } }} className={`${field} mt-1 block`} />
+              </label>
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-xs text-slate-500 dark:text-slate-400">
-            {t("reports.from")}
-            <input type="date" value={from} max={today} onChange={(e) => e.target.value && setFrom(e.target.value)} className={`${field} mt-1 block`} />
-          </label>
-          <label className="text-xs text-slate-500 dark:text-slate-400">
-            {t("reports.to")}
-            <input type="date" value={to} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className={`${field} mt-1 block`} />
-          </label>
-          {fleets.length > 1 && (
-            <label className="text-xs text-slate-500 dark:text-slate-400">
-              {t("reports.fleet")}
-              <select value={fleetGroup} onChange={(e) => { setFleetGroup(e.target.value); setVehicleId(""); }} className={`${field} mt-1 block`}>
+
+        <div>
+          <p className={question}>{t("reports.which")}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {fleets.length > 1 && (
+              <select value={fleetGroup} onChange={(e) => { setFleetGroup(e.target.value); setVehicleId(""); changed(); }} aria-label={t("reports.fleet")} className={field}>
                 <option value="">{t("reports.allFleets")}</option>
                 {fleets.map((fleet) => (
                   <option key={fleet} value={fleet}>
@@ -270,11 +323,8 @@ export function ReportsPage() {
                   </option>
                 ))}
               </select>
-            </label>
-          )}
-          <label className="min-w-0 text-xs text-slate-500 dark:text-slate-400">
-            {t("reports.vehicle")}
-            <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} className={`${field} mt-1 block max-w-[16rem]`}>
+            )}
+            <select value={vehicleId} onChange={(e) => { setVehicleId(e.target.value); changed(); }} aria-label={t("reports.vehicle")} className={field}>
               <option value="">{t("reports.allVehicles")}</option>
               {listed.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -283,57 +333,45 @@ export function ReportsPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <button type="button" onClick={() => void show()} disabled={blocked} className="brand-button flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50">
-              {busy === "show" && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t("reports.show")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void download("xlsx")}
-              disabled={blocked}
-              className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              {t("reports.download")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void download("csv")}
-              disabled={blocked}
-              className="flex items-center gap-2 rounded-xl border border-emerald-600 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
-            >
-              {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              {t("reports.downloadCsv")}
-            </button>
-            {mail?.available && (
-              <button
-                type="button"
-                onClick={() => void send()}
-                disabled={blocked}
-                title={mail.to ? t("reports.emailTo", { email: mail.to }) : undefined}
-                className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
-              >
-                {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                {t("reports.email")}
-              </button>
-            )}
           </div>
         </div>
-        {problem && <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
-        {busy && !problem && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("reports.slow")}</p>}
-        {sentTo && !busy && <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("reports.emailSent", { email: sentTo })}</p>}
+
+        <button type="button" onClick={() => void show()} disabled={blocked} className="brand-button flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-50">
+          {busy === "show" && <Loader2 className="h-4 w-4 animate-spin" />}
+          {t("reports.show")}
+        </button>
+        {problem && <p className="text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
+        {busy === "show" && <p className="text-xs text-slate-500 dark:text-slate-400">{t("reports.slow")}</p>}
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       {report && (
-        <div className="rounded-2xl border border-white bg-white shadow-sm dark:border-white/10 dark:bg-[#111729]">
+        <div ref={result} className="rounded-2xl border border-white bg-white shadow-sm dark:border-white/10 dark:bg-[#111729]">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
             <p className="text-sm font-semibold text-slate-900 dark:text-white">{report.title}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{t("reports.rows", { count: report.rows.length })}</p>
           </div>
+          {/* What can be done with the table comes with the table, not before there is one. */}
+          {report.rows.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-4 pt-3">
+              <button type="button" onClick={() => void download("xlsx")} disabled={blocked} className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50">
+                {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {t("reports.download")}
+              </button>
+              {mail?.available && (
+                <button type="button" onClick={() => void send()} disabled={blocked} title={mail.to ? t("reports.emailTo", { email: mail.to }) : undefined} className={secondary}>
+                  {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                  {t("reports.email")}
+                </button>
+              )}
+              <button type="button" onClick={() => void download("csv")} disabled={blocked} className={secondary}>
+                {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {t("reports.downloadCsv")}
+              </button>
+            </div>
+          )}
+          {sentTo && !busy && <p className="px-4 pt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("reports.emailSent", { email: sentTo })}</p>}
           {report.rows.length === 0 ? (
             <p className="px-4 py-6 text-sm text-slate-500 dark:text-slate-400">{t("reports.empty")}</p>
           ) : (
