@@ -15,7 +15,9 @@ esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-[ -f android/keystore.properties ] || { echo "android/keystore.properties is missing: Play needs a signed bundle" >&2; exit 1; }
+# Play's upload key, kept outside the repository. Not the key of android/keystore.properties, which signs the website APKs.
+KEYS="${PLAY_KEYSTORE_PROPS:-$HOME/OneSystec-backups/play-upload.properties}"
+[ -f "$KEYS" ] || { echo "$KEYS is missing: Play needs a bundle signed with the upload key" >&2; exit 1; }
 [ -f android/app/google-services.json ] || { echo "android/app/google-services.json is missing (push notifications would not work)" >&2; exit 1; }
 grep -q "\"$ID\"" android/app/google-services.json || { echo "$ID is not in android/app/google-services.json: add it as an Android app in Firebase and replace the file" >&2; exit 1; }
 
@@ -24,7 +26,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 
 npm run build
 npx cap sync android
-(cd android && ./gradlew "$TASK" -PonetrackId=com.onesystec.onetrack --no-daemon)
+(cd android && ./gradlew "$TASK" -PonetrackId=com.onesystec.onetrack -PkeystoreProps="$KEYS" --no-daemon)
 
 AAB="android/app/build/outputs/bundle/${APP}Release/app-${APP}-release.aab"
 [ -f "$AAB" ] || { echo "the bundle was not produced" >&2; exit 1; }

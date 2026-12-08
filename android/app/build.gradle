@@ -10,8 +10,9 @@ file("../version.properties").withInputStream { versionProps.load(it) }
 def onetrackId = project.findProperty("onetrackId") ?: "com.onetrack.app"
 
 // Release signing, from android/keystore.properties (kept out of git). Without it a release build is unsigned.
+// Play bundles pass -PkeystoreProps: Play refuses an upload key that also signs APKs handed to users.
 def keystoreProps = new Properties()
-def keystoreFile = file("../keystore.properties")
+def keystoreFile = file(project.findProperty("keystoreProps") ?: "../keystore.properties")
 if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
 
 android {
