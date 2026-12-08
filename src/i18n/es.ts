@@ -1431,9 +1431,9 @@ export const es = {
   "reports.auto.weekly": "Cada semana",
   "reports.auto.monthly": "Cada mes",
   "reports.auto.offHint": "Apagado: no llega ningún correo.",
-  "reports.auto.dailyHint": "Cada mañana el día anterior, en Excel y con todos los vehículos, a {email}.",
-  "reports.auto.weeklyHint": "El lunes por la mañana la semana anterior, en Excel y con todos los vehículos, a {email}.",
-  "reports.auto.monthlyHint": "El día 1 el mes anterior, en Excel y con todos los vehículos, a {email}.",
+  "reports.auto.dailyHint": "Cada mañana el día anterior, en Excel, {which}, a {email}.",
+  "reports.auto.weeklyHint": "El lunes por la mañana la semana anterior, en Excel, {which}, a {email}.",
+  "reports.auto.monthlyHint": "El día 1 el mes anterior, en Excel, {which}, a {email}.",
   "reports.auto.failed": "No se pudo guardar la elección.",
   "reports.view.bars": "Jornadas",
   "reports.view.table": "Tabla",
@@ -1442,6 +1442,13 @@ export const es = {
   "reports.bar.stopped": "Detenido",
   "reports.bar.driving": "{time} conduciendo",
   "reports.bar.idleFor": "{time} parado con motor",
+  "reports.auto.ofAll": "con todos los vehículos",
+  "reports.auto.ofGroup": "con el grupo {group}",
+  "reports.auto.ofSome": "vehículos elegidos: {count}",
+  "reports.auto.group": "Grupo {group}",
+  "reports.auto.pick": "Elegir vehículos…",
+  "reports.auto.pickOne": "Elige al menos un vehículo",
+  "reports.auto.save": "Guardar la elección ({count})",
   // @@END
 } as const satisfies Record<string, string>;
 

@@ -515,13 +515,19 @@ export function emailReport(type: ReportType, params: ReportParams): Promise<{ s
 
 export type ReportFrequency = "daily" | "weekly" | "monthly";
 
+/** Which vehicles an automatic report is about: one group, some picked ones, or (empty) all one sees. */
+export interface ScheduleVehicles {
+  fleetGroup?: string | null;
+  vehicleIds?: string[] | null;
+}
+
 /** The reports that reach the signed-in person's email by themselves. */
-export function getReportSchedules(): Promise<{ available: boolean; to: string | null; schedules: Array<{ type: ReportType; frequency: ReportFrequency }> }> {
+export function getReportSchedules(): Promise<{ available: boolean; to: string | null; schedules: Array<{ type: ReportType; frequency: ReportFrequency } & ScheduleVehicles> }> {
   return request("/reports/schedules");
 }
 
-export function setReportSchedule(type: ReportType, frequency: ReportFrequency | "off"): Promise<unknown> {
-  return request(`/reports/${type}/schedule`, { method: "PUT", body: JSON.stringify({ frequency }) });
+export function setReportSchedule(type: ReportType, frequency: ReportFrequency | "off", vehicles: ScheduleVehicles = {}): Promise<unknown> {
+  return request(`/reports/${type}/schedule`, { method: "PUT", body: JSON.stringify({ frequency, ...vehicles }) });
 }
 
 /** The trips of a vehicle between two moments (to: now when omitted), oldest first, and what all of the period's trips add up to. */

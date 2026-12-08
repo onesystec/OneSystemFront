@@ -119,7 +119,7 @@ export function ReportsPage() {
  */
 function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) {
   const t = useT();
-  const { filteredVehicles: vehicles, geofences } = useFleet();
+  const { filteredVehicles: vehicles, vehicles: everyVehicle, geofences } = useFleet();
   const today = fleetToday();
   // This screen has its own way back, to the list of reports.
   useHideHubBar();
@@ -353,7 +353,7 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
         </div>
         {problem && <p className="text-xs text-amber-600 dark:text-amber-400">{problem}</p>}
         {busy === "show" && <p className="text-xs text-slate-500 lg:hidden dark:text-slate-400">{t("reports.slow")}</p>}
-        <AutoSend type={type} />
+        <AutoSend type={type} vehicles={everyVehicle} />
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
