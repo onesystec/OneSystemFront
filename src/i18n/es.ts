@@ -1449,6 +1449,7 @@ export const es = {
   "reports.auto.pick": "Elegir vehículos…",
   "reports.auto.pickOne": "Elige al menos un vehículo",
   "reports.auto.save": "Guardar la elección ({count})",
+  "privacy.link": "Política de privacidad",
   // @@END
 } as const satisfies Record<string, string>;
 

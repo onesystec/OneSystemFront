@@ -34,10 +34,16 @@ export function OneTrackLogin() {
         </div>
       </div>
 
-      <footer className="relative z-[1] flex items-center gap-2 text-xs text-sky-100/70">
-        <img src="/logo.jpg" alt="" className="h-5 w-5 rounded object-cover" />
-        <span>
-          created by <span className="font-semibold tracking-wide text-white">ONE SYSTEC</span>
+      <footer className="relative z-[1] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-sky-100/70">
+        {/* A static page (public/privacy.html), not one of the app's: a plain link. Google Play wants it reachable from inside the app. */}
+        <a href="/privacy" className="py-1 underline underline-offset-2 hover:text-white">
+          {t("privacy.link")}
+        </a>
+        <span className="flex items-center gap-2">
+          <img src="/logo.jpg" alt="" className="h-5 w-5 rounded object-cover" />
+          <span>
+            created by <span className="font-semibold tracking-wide text-white">ONE SYSTEC</span>
+          </span>
         </span>
       </footer>
     </main>

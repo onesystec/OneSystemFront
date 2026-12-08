@@ -1448,5 +1448,6 @@ export const it: Record<MessageKey, string> = {
   "reports.auto.pick": "Scelgo i veicoli…",
   "reports.auto.pickOne": "Scegli almeno un veicolo",
   "reports.auto.save": "Salva la scelta ({count})",
+  "privacy.link": "Informativa sulla privacy",
   // @@END
 };

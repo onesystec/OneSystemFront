@@ -226,6 +226,9 @@ export function SettingsPage() {
             <Headset className="h-4 w-4" />
             {t("workspace.support")}: {SUPPORT_EMAIL}
           </a>
+          <a href="/privacy" className="block text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">
+            {t("privacy.link")}
+          </a>
           {form && canEditCompany && (
             <>
     <Panel title={t("settings.company")}>
