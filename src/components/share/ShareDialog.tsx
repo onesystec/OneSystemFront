@@ -54,7 +54,8 @@ export function ShareDialog({ vehicleId, name, point, onClose }: { vehicleId: st
     try {
       const link = await createShareLink(vehicleId, hours);
       // The secret goes after "#": a browser never sends that part to any server on its own.
-      setUrl(`${window.location.origin}/segui#${link.token}`);
+      // The phone apps are open at another address than the one clients should see.
+      setUrl(`${import.meta.env.VITE_SHARE_ORIGIN || window.location.origin}/segui#${link.token}`);
       reload();
     } catch (err) {
       setError((err as Error).message === "too_many_links" ? t("share.tooMany") : (err as Error).message);
