@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useLanguage } from "../../i18n";
 import type { ReportCell, ReportColumnType, ReportTable } from "../../lib/types";
+import { DayBars } from "./DayBars";
 
 /** What is on screen is a look; the Excel file has every row. */
 const PREVIEW_ROWS = 200;
@@ -22,10 +23,38 @@ function cellText(type: ReportColumnType, cell: ReportCell, locale: string): str
 
 const isNumber = (column: ReportColumn) => column.type === "int" || column.type === "dec1";
 
-/** The rows of a report: a table that fills the room it is given, or on a phone one block per row, readable without scrolling sideways. */
+/**
+ * The rows of a report: a table that fills the room it is given, or on a phone one block per row, readable without scrolling sideways.
+ * The daily use report, whose rows carry each day as a bar, opens on the bars, with the figures a tap away.
+ */
 export function ReportRows({ report }: { report: ReportTable }) {
+  const { t } = useLanguage();
   const phone = useMediaQuery("(max-width: 767px)");
-  return phone ? <PhoneRows report={report} /> : <Table report={report} />;
+  const [figures, setFigures] = useState(false);
+  const rows = phone ? <PhoneRows report={report} /> : <Table report={report} />;
+  if (!report.rows.some((row) => row.bar)) return rows;
+  return (
+    <>
+      <div className="mt-3 flex gap-1.5 px-4">
+        {[false, true].map((value) => (
+          <button
+            key={String(value)}
+            type="button"
+            aria-pressed={figures === value}
+            onClick={() => setFigures(value)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              figures === value
+                ? "border-transparent bg-slate-900 text-white dark:bg-blue-600"
+                : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+            }`}
+          >
+            {t(value ? "reports.view.table" : "reports.view.bars")}
+          </button>
+        ))}
+      </div>
+      {figures ? rows : <DayBars report={report} />}
+    </>
+  );
 }
 
 function Table({ report }: { report: ReportTable }) {

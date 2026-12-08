@@ -368,8 +368,9 @@ function ReportForm({ type, onBack }: { type: ReportType; onBack: () => void }) 
         </div>
       )}
 
+      {/* The days drawn as bars take a screen of their own: the page scrolls up to them. */}
       {report && (
-        <div ref={result} className="rounded-2xl border border-white bg-white shadow-sm lg:flex lg:min-h-[22rem] lg:flex-1 lg:flex-col dark:border-white/10 dark:bg-[#111729]">
+        <div ref={result} className={`rounded-2xl border border-white bg-white shadow-sm lg:flex lg:flex-1 lg:flex-col dark:border-white/10 dark:bg-[#111729] ${report.rows.some((row) => row.bar) ? "lg:min-h-[44rem]" : "lg:min-h-[22rem]"}`}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4">
             <div className="flex items-baseline gap-3 max-md:w-full max-md:justify-between">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{report.title}</p>

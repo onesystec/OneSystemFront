@@ -1434,5 +1434,12 @@ export const it: Record<MessageKey, string> = {
   "reports.auto.weeklyHint": "Il lunedì mattina la settimana prima, in Excel e con tutti i veicoli, a {email}.",
   "reports.auto.monthlyHint": "Il primo del mese il mese prima, in Excel e con tutti i veicoli, a {email}.",
   "reports.auto.failed": "Non è stato possibile salvare la scelta.",
+  "reports.view.bars": "Giornate",
+  "reports.view.table": "Tabella",
+  "reports.bar.moving": "In marcia",
+  "reports.bar.idle": "Acceso da fermo",
+  "reports.bar.stopped": "Fermo",
+  "reports.bar.driving": "{time} di guida",
+  "reports.bar.idleFor": "{time} acceso da fermo",
   // @@END
 };

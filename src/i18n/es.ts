@@ -1435,6 +1435,13 @@ export const es = {
   "reports.auto.weeklyHint": "El lunes por la mañana la semana anterior, en Excel y con todos los vehículos, a {email}.",
   "reports.auto.monthlyHint": "El día 1 el mes anterior, en Excel y con todos los vehículos, a {email}.",
   "reports.auto.failed": "No se pudo guardar la elección.",
+  "reports.view.bars": "Jornadas",
+  "reports.view.table": "Tabla",
+  "reports.bar.moving": "En marcha",
+  "reports.bar.idle": "Parado con motor",
+  "reports.bar.stopped": "Detenido",
+  "reports.bar.driving": "{time} conduciendo",
+  "reports.bar.idleFor": "{time} parado con motor",
   // @@END
 } as const satisfies Record<string, string>;
 
