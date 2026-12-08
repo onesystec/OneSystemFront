@@ -8,6 +8,7 @@ import { useFleet } from "../context/FleetContext";
 import { createVehicle, deleteVehicle, listMaintenance, listVehicleOdometers, updateVehicle } from "../lib/api";
 import { FleetGroupSelect } from "../components/FleetGroupSelect";
 import { useT } from "../i18n";
+import { plateBesides } from "../lib/plate";
 import { formatKm, STATE_BADGE, STATE_LABEL } from "../lib/maintenance";
 import type { MaintenancePlan, Vehicle, VehicleOdometerRow } from "../lib/types";
 import { ModalPortal } from "../components/ModalPortal";
@@ -390,7 +391,7 @@ function VehicleCard({
             {vehicle.outOfService && <Wrench className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-label={t("vehiclesPage.broken")} />}
             <span className="truncate">{vehicle.name}</span>
           </p>
-          {vehicle.plate && vehicle.plate !== vehicle.name && <p className="text-sm text-slate-500 dark:text-slate-400">{vehicle.plate}</p>}
+          {plateBesides(vehicle.name, vehicle.plate) && <p className="text-sm text-slate-500 dark:text-slate-400">{vehicle.plate}</p>}
         </div>
         {vehicle.fleetGroup && (
           <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
@@ -399,35 +400,33 @@ function VehicleCard({
         )}
       </div>
 
+      {(odometer?.km != null || (showMaintenance && state)) && (
       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <dt className="text-xs text-slate-400 dark:text-slate-500">{t("vehiclesPage.km")}</dt>
-          <dd className="font-medium text-slate-800 dark:text-slate-200">
-            {odometer?.km != null ? formatKm(odometer.km) : "—"}
-            {odometer?.needsCheck && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle" title={t("vehiclesPage.recheck")} />}
-          </dd>
-          {odometer?.needsCheck && <dd className="text-xs text-amber-700 dark:text-amber-300">{t("vehiclesPage.recheck")}</dd>}
-        </div>
-        {showMaintenance && (
+        {odometer?.km != null && (
+          <div>
+            <dt className="text-xs text-slate-400 dark:text-slate-500">{t("vehiclesPage.km")}</dt>
+            <dd className="font-medium text-slate-800 dark:text-slate-200">
+              {formatKm(odometer.km)}
+              {odometer.needsCheck && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle" title={t("vehiclesPage.recheck")} />}
+            </dd>
+            {odometer.needsCheck && <dd className="text-xs text-amber-700 dark:text-amber-300">{t("vehiclesPage.recheck")}</dd>}
+          </div>
+        )}
+        {showMaintenance && state && (
           <div>
             <dt className="text-xs text-slate-400 dark:text-slate-500">{t("vehiclesPage.maintenance")}</dt>
             <dd>
-              {state ? (
-                <>
-                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATE_BADGE[state.state]}`}>{t(STATE_LABEL[state.state])}</span>
-                  {state.kmRemaining !== null && (
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {state.kmRemaining >= 0 ? t("tagliando.remaining", { km: formatKm(state.kmRemaining) }) : t("tagliando.over", { km: formatKm(-state.kmRemaining) })}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="text-slate-400 dark:text-slate-500">—</span>
+              <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATE_BADGE[state.state]}`}>{t(STATE_LABEL[state.state])}</span>
+              {state.kmRemaining !== null && (
+                <span className="block text-xs text-slate-500 dark:text-slate-400">
+                  {state.kmRemaining >= 0 ? t("tagliando.remaining", { km: formatKm(state.kmRemaining) }) : t("tagliando.over", { km: formatKm(-state.kmRemaining) })}
+                </span>
               )}
             </dd>
           </div>
         )}
       </dl>
+      )}
 
       {canManage && (
         <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5">

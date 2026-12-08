@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFleet } from "../context/FleetContext";
 import { useBackToClose } from "../hooks/useBackToClose";
 import { useT } from "../i18n";
+import { plateBesides } from "../lib/plate";
 import { formatRelativeTime } from "../lib/relativeTime";
 import type { Device, Position, SharedVehicle, Vehicle } from "../lib/types";
 import { isIdling, matchesSearch, thresholdsFromSettings, vehicleStatus, type VehicleStatus } from "../lib/vehicleStatus";
@@ -210,7 +211,7 @@ export function VehicleList({
                     </span>
                   )}
                 </div>
-                {vehicle.plate && <span className="truncate text-xs text-slate-500 dark:text-slate-400">{vehicle.plate}</span>}
+                {plateBesides(vehicle.name, vehicle.plate) && <span className="truncate text-xs text-slate-500 dark:text-slate-400">{vehicle.plate}</span>}
                 {(doing || lastData) && (
                   <span className="truncate text-xs text-slate-400 dark:text-slate-500">
                     {doing && (

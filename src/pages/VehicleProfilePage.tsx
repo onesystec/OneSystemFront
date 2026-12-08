@@ -1,13 +1,15 @@
 import { BACK_BUTTON } from "../lib/backButton";
 import { deviceLabel } from "../lib/deviceLabel";
-import { ArrowLeft, Gauge } from "lucide-react";
+import { ArrowLeft, Gauge, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ShareDialog } from "../components/share/ShareDialog";
 import { TagliandoPanel } from "../components/vehicle/TagliandoPanel";
 import { useAuth } from "../context/AuthContext";
 import { useFleet } from "../context/FleetContext";
 import { useT } from "../i18n";
 import { getVehicleProfile, setVehicleOdometer, updateVehicle } from "../lib/api";
+import { canShareLive } from "../lib/canShareLive";
 import { formatKm } from "../lib/maintenance";
 import { FUEL_TYPES, type FuelType, type VehicleOdometer, type VehicleProfile } from "../lib/types";
 import { formatDate } from "../lib/time";
@@ -43,6 +45,7 @@ function ProfileView({ id }: { id: string }) {
   const t = useT();
   const [params, setParams] = useSearchParams();
   const { currentUser } = useAuth();
+  const [sharing, setSharing] = useState(false);
   const { refetch } = useFleet();
   const [profile, setProfile] = useState<VehicleProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,7 +111,18 @@ function ProfileView({ id }: { id: string }) {
                 {vehicle.fleetGroup}
               </span>
             )}
+            {canShareLive(currentUser) && (
+              <button
+                type="button"
+                onClick={() => setSharing(true)}
+                className="ml-auto flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+              >
+                <Share2 className="h-4 w-4" />
+                {t("share.live")}
+              </button>
+            )}
           </div>
+          {sharing && <ShareDialog vehicleId={vehicle.id} name={vehicle.plate ?? vehicle.name} onClose={() => setSharing(false)} />}
 
           {canSeeMaintenance && (
             <div className="mb-5 flex gap-1 border-b border-slate-200 dark:border-white/10" role="tablist">

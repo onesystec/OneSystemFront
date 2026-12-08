@@ -17,6 +17,7 @@ import { GeofencesPage } from "./pages/GeofencesPage";
 import { HomePage } from "./pages/HomePage";
 import { VehiclesHubPage } from "./pages/VehiclesHubPage";
 import { LinkInfoPage } from "./pages/LinkInfoPage";
+import { LiveSharePage } from "./pages/LiveSharePage";
 import { LoginPage } from "./pages/LoginPage";
 import { OAuthAuthorizePage } from "./pages/OAuthAuthorizePage";
 import { PlatformPage } from "./pages/PlatformPage";
@@ -52,6 +53,8 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/vincular" element={<LinkInfoPage />} />
+            {/* A tracking link: one vehicle, no account. The secret comes after "#". */}
+            <Route path="/segui" element={<LiveSharePage />} />
             {/* "Sign in with OneTrack": another app asks to read the person's vehicles (login and consent). */}
             <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
             {/* Accounts are opened by OneSystec (Clientes): there is no public sign-up. */}

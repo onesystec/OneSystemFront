@@ -45,7 +45,12 @@ export function HomePage() {
   const t = useT();
   const { locale } = useLanguage();
   const { currentUser } = useAuth();
-  const { filteredVehicles: vehicles, devices, positions, alerts, settings, loading } = useFleet();
+  const { filteredVehicles: allVehicles, devices, positions, alerts, settings, loading } = useFleet();
+
+  // On OneSystec's all-clients view the map leaves out the devices that have no plate yet: the start counts the same vehicles.
+  const allClients = currentUser?.isPlatform === true && !currentUser.viewingAs;
+  const vehicles = useMemo(() => (allClients ? allVehicles.filter((v) => !!v.plate) : allVehicles), [allClients, allVehicles]);
+  const noPlate = allVehicles.length - vehicles.length;
 
   const summary = useMemo(() => {
     const seen = new Map(devices.map((d) => [d.id, d.lastSeenAt]));
@@ -118,6 +123,7 @@ export function HomePage() {
             {t("home.greeting", { name })} <span aria-hidden>👋</span>
           </h1>
           <p className="mt-1 text-sm text-slate-500 sm:text-base dark:text-slate-400">{t("home.subtitle")}</p>
+          {noPlate > 0 && <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">{t("home.noPlate", { count: noPlate })}</p>}
         </div>
         <p className="glass hidden items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-slate-700 sm:flex dark:text-slate-200">
           <CalendarDays className="h-4 w-4 text-slate-500 dark:text-slate-400" />

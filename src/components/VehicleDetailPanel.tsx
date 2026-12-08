@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useFleet } from "../context/FleetContext";
 import { getVehicleDriver } from "../lib/api";
+import { canShareLive } from "../lib/canShareLive";
+import { plateBesides } from "../lib/plate";
+import { ShareDialog } from "./share/ShareDialog";
 import { EtaInput, EtaResult } from "./VehicleEta";
 import { VehicleStatusBadge } from "./StatusBadge";
 import { LiveStatus } from "./vehicle/LiveStatus";
@@ -87,6 +90,7 @@ export function VehicleDetailPanel({ vehicle, position, onClose, onRoute }: Vehi
   // The profile holds the vehicle's data, its km and its maintenance.
   const canSeeProfile = hasAccess("vehiculos", "mantenimiento");
   const [driver, setDriver] = useState<VehicleDriver | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [eta, setEta] = useState<{ eta: VehicleEta | null; error: string | null; loading: boolean }>({
     eta: null,
     error: null,
@@ -95,6 +99,7 @@ export function VehicleDetailPanel({ vehicle, position, onClose, onRoute }: Vehi
   // Another vehicle, or the panel closing: the answer (and the line on the map) about the previous one no longer applies.
   useEffect(() => {
     setEta({ eta: null, error: null, loading: false });
+    setSharing(false);
     return () => onRoute?.(null);
   }, [vehicle.id]); // eslint-disable-line react-hooks/exhaustive-deps
   function showResult(result: { eta: VehicleEta | null; error: string | null; loading: boolean }) {
@@ -122,7 +127,7 @@ export function VehicleDetailPanel({ vehicle, position, onClose, onRoute }: Vehi
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate font-semibold text-slate-900 dark:text-white">{vehicle.name}</h2>
-          {vehicle.plate && vehicle.plate !== vehicle.name && <p className="text-xs text-slate-500 dark:text-slate-400">{vehicle.plate}</p>}
+          {plateBesides(vehicle.name, vehicle.plate) && <p className="text-xs text-slate-500 dark:text-slate-400">{vehicle.plate}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <VehicleStatusBadge status={status} idling={isIdling(position ?? undefined)} />
@@ -171,7 +176,11 @@ export function VehicleDetailPanel({ vehicle, position, onClose, onRoute }: Vehi
         {canSeeHistory && <Action icon={History} label={t("detail.history")} title={t("detail.tripHistory")} to={`/vehiculos?tab=storico&vehicle=${vehicle.id}`} />}
         {phone && <Action icon={Phone} label={t("detail.call")} title={driver?.driver?.name} href={`tel:${phone}`} />}
         {position && <Action icon={Navigation} label={t("detail.navigateShort")} title={t("detail.navigate")} href={`https://www.google.com/maps/dir/?api=1&destination=${position.lat},${position.lng}`} />}
-        {position && <ShareAction name={vehicle.plate ?? vehicle.name} lat={position.lat} lng={position.lng} />}
+        {canShareLive(currentUser) ? (
+          <Action icon={Share2} label={t("detail.share")} onClick={() => setSharing(true)} />
+        ) : (
+          position && <ShareAction name={vehicle.plate ?? vehicle.name} lat={position.lat} lng={position.lng} />
+        )}
         {canSeeProfile && <Action icon={IdCard} label={t("detail.profileShort")} title={t("detail.profile")} to={`/vehiculos/${vehicle.id}`} />}
       </div>
 
@@ -184,6 +193,7 @@ export function VehicleDetailPanel({ vehicle, position, onClose, onRoute }: Vehi
 
       {canSeeHistory && position && <TodayTrips key={`today-${vehicle.id}`} vehicleId={vehicle.id} />}
       {canSeeDriver && position && <ScoreLink key={`score-${vehicle.id}`} vehicleId={vehicle.id} />}
+      {sharing && <ShareDialog vehicleId={vehicle.id} name={vehicle.plate ?? vehicle.name} point={position} onClose={() => setSharing(false)} />}
     </div>
   );
 }

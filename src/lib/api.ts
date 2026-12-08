@@ -549,6 +549,38 @@ export function revokeApiKey(id: string): Promise<void> {
   return request(`/api-keys/${id}`, { method: "DELETE" });
 }
 
+// --- Live tracking links ---
+
+export interface ShareLink {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+/** What a tracking link shows to whoever holds it. */
+export interface LiveShare {
+  vehicle: string;
+  expiresAt: string;
+  position: { lat: number; lng: number; speed: number; angle: number; ts: string } | null;
+}
+
+export function listShareLinks(vehicleId: string): Promise<ShareLink[]> {
+  return request(`/vehicles/${vehicleId}/share-links`);
+}
+
+export function createShareLink(vehicleId: string, hours: number): Promise<ShareLink & { token: string }> {
+  return request(`/vehicles/${vehicleId}/share-links`, { method: "POST", body: JSON.stringify({ hours }) });
+}
+
+export function revokeShareLink(vehicleId: string, linkId: string): Promise<void> {
+  return request(`/vehicles/${vehicleId}/share-links/${linkId}`, { method: "DELETE" });
+}
+
+/** No sign-in: the link's secret is the permission. */
+export function getLiveShare(token: string): Promise<LiveShare> {
+  return publicRequest("/live-share", { token });
+}
+
 // --- Settings ---
 
 export function getSettings(): Promise<OrgSettings> {
