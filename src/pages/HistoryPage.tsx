@@ -51,6 +51,11 @@ const dayLabel = (fromDay: Day, toDay: Day, locale: string) => {
 const shortDayLabel = (fromDay: Day, toDay: Day, locale: string) =>
   fromDay === toDay ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${fromDay}T12:00:00`)) : dayLabel(fromDay, toDay, locale);
 
+/** Up to this many days the whole route is drawn together; over a longer period the lines cover the map, so it shows one trip at a time. */
+const MAX_WHOLE_ROUTE_DAYS = 7;
+/** How many days from the first to the last, both counted. */
+const daysBetween = (first: Day, last: Day) => Math.round((new Date(`${last}T12:00:00`).getTime() - new Date(`${first}T12:00:00`).getTime()) / DAY_MS) + 1;
+
 const DEFAULT_SPEED_LIMIT_KMH = 120;
 
 const TRIPS_KEY = "onesystem.history.trips";
@@ -95,6 +100,7 @@ function HistoryView({
   const { history, loading: historyLoading } = usePositionHistory(selectedVehicleId, from, to);
 
   const vehicle = vehicles.find((v) => v.id === selectedVehicleId) ?? null;
+  const longPeriod = daysBetween(fromDay, toDay) > MAX_WHOLE_ROUTE_DAYS;
   // From this width the trips have their own column beside the map. Narrower, the list is a screen of its own and the map opens from it;
   // what is open is in the address (a trip's number, or "tutto" for the whole period), so the phone's Back returns to the list.
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -102,15 +108,17 @@ function HistoryView({
   const location = useLocation();
   const navigate = useNavigate();
   const opened = wide ? null : params.get("viaje");
-  const listShown = !wide && opened === null;
+  // Over a long period there is no "tutto" to open: an address that asks for it shows the list.
+  const listShown = !wide && (opened === null || (longPeriod && !/^\d+$/.test(opened)));
   // The trips of the period; the one chosen frames the map (computer) or is the only route on it (phone).
-  const { trips, loading: tripsLoading } = useVehicleTripsState(selectedVehicleId, from, to);
+  const { trips, totals, loading: tripsLoading } = useVehicleTripsState(selectedVehicleId, from, to);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const activeTripIndex = wide ? selectedIndex : opened && /^\d+$/.test(opened) ? Number(opened) : null;
+  // Beside the map of a long period one trip is always chosen: the latest until another is picked.
+  const activeTripIndex = wide ? (selectedIndex ?? (longPeriod ? (trips.at(-1)?.index ?? null) : null)) : opened && /^\d+$/.test(opened) ? Number(opened) : null;
   const activeTrip = trips.find((trip) => trip.index === activeTripIndex) ?? null;
   // On a phone an open trip is the whole route on screen: these are its first and one-past-last reports in the period.
   const slice = useMemo(() => {
-    if (wide || !activeTrip) return null;
+    if (longPeriod || wide || !activeTrip) return null;
     const start = new Date(activeTrip.startedAt).getTime();
     const end = new Date(activeTrip.endedAt).getTime();
     const first = history.findIndex((p) => new Date(p.ts).getTime() >= start);
@@ -118,8 +126,17 @@ function HistoryView({
     let after = first;
     while (after < history.length && new Date(history[after]!.ts).getTime() <= end) after++;
     return after - first >= 2 ? ([first, after] as const) : null;
-  }, [wide, activeTrip, history]);
-  const shown = useMemo(() => (slice ? history.slice(...slice) : history), [history, slice]);
+  }, [longPeriod, wide, activeTrip, history]);
+  // A long period's route is thinned too much to draw a trip from it: the chosen trip is read by itself, with all its reports.
+  // The last one stays while none is chosen, so the map is not thrown away (each one is a billed load).
+  const [detailTrip, setDetailTrip] = useState<Trip | null>(null);
+  if (longPeriod && activeTrip && activeTrip !== detailTrip) setDetailTrip(activeTrip);
+  const detail = useMemo(
+    () => (detailTrip ? { from: new Date(new Date(detailTrip.startedAt).getTime() - 1000), to: new Date(new Date(detailTrip.endedAt).getTime() + 1000) } : null),
+    [detailTrip],
+  );
+  const { history: tripHistory, loading: tripHistoryLoading } = usePositionHistory(selectedVehicleId, detail?.from ?? null, detail?.to ?? null);
+  const shown = useMemo(() => (longPeriod ? tripHistory : slice ? history.slice(...slice) : history), [longPeriod, tripHistory, history, slice]);
   const {
     playing,
     togglePlay,
@@ -130,7 +147,7 @@ function HistoryView({
     index: currentIndex,
     position: currentPosition,
     seek: handleSeek,
-  } = usePlayback(shown, `${selectedVehicleId}|${rangeKey}|${slice ? activeTripIndex : "all"}`);
+  } = usePlayback(shown, `${selectedVehicleId}|${rangeKey}|${longPeriod || slice ? activeTripIndex : "all"}`);
   const [focusIncident, setFocusIncident] = useState<Incident | null>(null);
   // Goes up with every trip chosen beside the map: the map frames it.
   const [tripSignal, setTripSignal] = useState(0);
@@ -180,6 +197,8 @@ function HistoryView({
       return;
     }
     setFocusIncident(null);
+    // Over a long period the map changes to that trip alone, from its start.
+    if (longPeriod) return;
     setTripSignal((n) => n + 1);
     seekTo(trip.startedAt);
   }
@@ -231,17 +250,25 @@ function HistoryView({
   const tollsPaid = tollTrips.filter((trip) => trip.exit && !trip.entry.doubtful).length;
   const tollsDoubtful = tollTrips.filter((trip) => trip.entry.doubtful).length;
   // What the map, the chart and playback are about: the open trip on a phone, otherwise the whole period.
-  const shownLimits: Limits = useMemo(() => (roadLimits ? (slice ? roadLimits.slice(...slice) : roadLimits) : speedLimit), [roadLimits, slice, speedLimit]);
+  const tripRoadLimits = useRoadSpeedLimits(tripHistory);
+  const shownLimits: Limits = useMemo(
+    () => (longPeriod ? (tripRoadLimits ?? speedLimit) : roadLimits ? (slice ? roadLimits.slice(...slice) : roadLimits) : speedLimit),
+    [longPeriod, tripRoadLimits, roadLimits, slice, speedLimit],
+  );
   const shownTolls = useMemo(() => {
-    if (!slice || !activeTrip) return tollPasses;
+    if (!(longPeriod || slice) || !activeTrip) return tollPasses;
     return tripEvents(activeTrip, [], tollPasses).flatMap((e) => (e.kind === "toll" ? [e.toll] : []));
-  }, [slice, activeTrip, tollPasses]);
+  }, [longPeriod, slice, activeTrip, tollPasses]);
 
   if (fleetLoading) {
     return (
       <div className="flex h-full items-center justify-center text-slate-500 dark:text-slate-400">{t("common.loading")}</div>
     );
   }
+
+  // The kilometres are those of the trips, which count every report: the route on screen is thinned and its straight lines fall short.
+  // Only when the trips cannot be had is it measured along the route.
+  const distance = tripsLoading ? "…" : `${(totals?.distanceKm ?? summary?.distanceKm ?? 0).toFixed(1)} km`;
 
   const time = (iso: string) => formatTime(iso, locale);
   const dayTime = (iso: string) => formatDateTime(iso, locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -298,7 +325,7 @@ function HistoryView({
       </div>
       <div>
         <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.distance")}</p>
-        <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{summary.distanceKm.toFixed(1)} km</p>
+        <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{distance}</p>
       </div>
       <div>
         <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.speed")}</p>
@@ -399,7 +426,7 @@ function HistoryView({
       </button>
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base leading-tight font-semibold text-slate-900 tabular-nums dark:text-white">
-          {activeTrip ? `${time(activeTrip.startedAt)} → ${time(activeTrip.endedAt)}` : t("history.wholeRoute")}
+          {activeTrip ? `${time(activeTrip.startedAt)} → ${time(activeTrip.endedAt)}` : t(longPeriod ? "common.loading" : "history.wholeRoute")}
         </h1>
         <p className="truncate text-xs text-slate-500 tabular-nums dark:text-slate-400">
           {activeTrip
@@ -481,30 +508,37 @@ function HistoryView({
           >
             {wide && (
               <TripsColumn count={trips.length} open={tripsOpen} onToggle={toggleTrips}>
+                {longPeriod && <p className="px-3 pb-1.5 text-[11px] text-slate-500 dark:text-slate-400">{t("history.oneTripHint")}</p>}
                 {tripsList}
               </TripsColumn>
             )}
-            <div className="min-w-0 flex-1">
-              <HistoryMapView
-                positions={shown}
-                currentPosition={currentPosition}
-                currentIndex={currentIndex}
-                speedLimit={shownLimits}
-                tolls={shownTolls}
-                frame={!wide}
-                fullscreen={mapFull}
-                onToggleFullscreen={toggleMapFull}
-                activeTrip={wide ? activeTrip : null}
-                tripSignal={tripSignal}
-                focusIncident={focusIncident}
-                incidents={activeIncidents.incidents}
-                onIncidentSelect={(incident) => seekTo(incident.ts)}
-                onReplay={(incident) => {
-                  // A few seconds before, to see how it came about.
-                  seekTo(new Date(new Date(incident.ts).getTime() - REPLAY_LEAD_MS).toISOString());
-                  play();
-                }}
-              />
+            <div className={`min-w-0 flex-1 transition-opacity ${longPeriod && tripHistoryLoading ? "opacity-50" : ""}`}>
+              {shown.length >= 2 ? (
+                <HistoryMapView
+                  positions={shown}
+                  currentPosition={currentPosition}
+                  currentIndex={currentIndex}
+                  speedLimit={shownLimits}
+                  tolls={shownTolls}
+                  frame={!wide || longPeriod}
+                  fullscreen={mapFull}
+                  onToggleFullscreen={toggleMapFull}
+                  activeTrip={wide && !longPeriod ? activeTrip : null}
+                  tripSignal={tripSignal}
+                  focusIncident={focusIncident}
+                  incidents={activeIncidents.incidents}
+                  onIncidentSelect={(incident) => seekTo(incident.ts)}
+                  onReplay={(incident) => {
+                    // A few seconds before, to see how it came about.
+                    seekTo(new Date(new Date(incident.ts).getTime() - REPLAY_LEAD_MS).toISOString());
+                    play();
+                  }}
+                />
+              ) : (
+                <p className={`flex h-full items-center justify-center p-4 text-center text-sm text-slate-500 dark:text-slate-400 ${card}`}>
+                  {tripsLoading || tripHistoryLoading ? t("history.loadingRoute") : t("history.notEnough")}
+                </p>
+              )}
             </div>
           </div>
           )}
@@ -533,9 +567,9 @@ function HistoryView({
               <div className={`absolute inset-0 flex flex-col gap-3 p-3 sm:p-4 ${listShown ? "" : "invisible"}`}>
                 <section className={`shrink-0 space-y-3 p-3 ${card}`}>
                   <div className="grid grid-cols-4 gap-2">
-                    {stat(t("history.distance"), `${(summary?.distanceKm ?? 0).toFixed(1)} km`)}
-                    {stat(t("history.tabTrips"), tripsLoading ? "…" : String(trips.length))}
-                    {stat(t("history.statDriving"), tripsLoading ? "…" : formatDuration(trips.reduce((sum, trip) => sum + trip.durationS, 0) * 1000))}
+                    {stat(t("history.distance"), distance)}
+                    {stat(t("history.tabTrips"), tripsLoading ? "…" : String(totals?.trips ?? 0))}
+                    {stat(t("history.statDriving"), tripsLoading ? "…" : formatDuration((totals?.durationS ?? 0) * 1000))}
                     {stat(t("history.statSpeeding"), String(speeding.stretches), speeding.stretches > 0)}
                   </div>
                   {canSeeTolls && tollTrips.length > 0 && (
@@ -551,10 +585,14 @@ function HistoryView({
                       <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
                     </details>
                   )}
-                  <button type="button" onClick={() => openMap("tutto")} className="brand-button flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
-                    <Route className="h-4 w-4" />
-                    {t("history.wholeRoute")}
-                  </button>
+                  {longPeriod ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("history.oneTripHint")}</p>
+                  ) : (
+                    <button type="button" onClick={() => openMap("tutto")} className="brand-button flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
+                      <Route className="h-4 w-4" />
+                      {t("history.wholeRoute")}
+                    </button>
+                  )}
                 </section>
                 <section className={`flex min-h-0 flex-1 flex-col overflow-hidden pt-1.5 ${card}`}>
                   {tripsLoading ? <p className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{t("common.loading")}</p> : tripsList}
@@ -598,7 +636,7 @@ function ChooseDates({
   const [start, setStart] = useState<Day | null>(null);
   const [end, setEnd] = useState<Day | null>(null);
   const last = end ?? start;
-  const days = start && last ? Math.round((new Date(`${last}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / DAY_MS) + 1 : 0;
+  const days = start && last ? daysBetween(start, last) : 0;
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">

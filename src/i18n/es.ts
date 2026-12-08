@@ -1160,6 +1160,7 @@ export const es = {
   "history.tripsHide": "Ocultar los viajes",
   "history.tabTrips": "Viajes",
   "history.wholeRoute": "Todo el recorrido",
+  "history.oneTripHint": "Con más de 7 días el mapa muestra un viaje a la vez: elige uno.",
   "history.statDriving": "Conducción",
   "history.statSpeeding": "Excesos",
   "history.prevTrip": "Viaje anterior",

@@ -47,6 +47,7 @@ import type {
   TrendDay,
   Trip,
   FleetTag,
+  TripTotals,
 } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -512,12 +513,15 @@ export function emailReport(type: ReportType, params: ReportParams): Promise<{ s
   return request(`/reports/${type}/email?${reportQuery(params, "xlsx")}`, { method: "POST" });
 }
 
-/** The trips of a vehicle between two moments (to: now when omitted), oldest first. */
-export async function getVehicleTrips(vehicleId: string, range: { from: Date; to?: Date }): Promise<Trip[]> {
+/** The trips of a vehicle between two moments (to: now when omitted), oldest first, and what all of the period's trips add up to. */
+export function getVehicleTripsAndTotals(vehicleId: string, range: { from: Date; to?: Date }): Promise<{ trips: Trip[]; totals?: TripTotals }> {
   const params = new URLSearchParams({ from: range.from.toISOString() });
   if (range.to) params.set("to", range.to.toISOString());
-  const { trips } = await request<{ trips: Trip[] }>(`/vehicles/${vehicleId}/trips?${params}`);
-  return trips;
+  return request(`/vehicles/${vehicleId}/trips?${params}`);
+}
+
+export async function getVehicleTrips(vehicleId: string, range: { from: Date; to?: Date }): Promise<Trip[]> {
+  return (await getVehicleTripsAndTotals(vehicleId, range)).trips;
 }
 
 /** The speed limit of the road under each point `[lat, lng, heading or null]` (null where there is no road with a noted limit). */

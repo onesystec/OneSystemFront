@@ -637,6 +637,13 @@ export interface FleetTag {
 }
 
 /** One trip of a vehicle (a run of movement between two stops), as the server works it out from every position. */
+/** What all the trips of a period add up to (the list itself carries at most the newest thousand). */
+export interface TripTotals {
+  trips: number;
+  distanceKm: number;
+  durationS: number;
+}
+
 export interface Trip {
   /** 1 for the oldest trip of the list. */
   index: number;

@@ -1159,6 +1159,7 @@ export const it: Record<MessageKey, string> = {
   "history.tripsHide": "Nascondi i viaggi",
   "history.tabTrips": "Viaggi",
   "history.wholeRoute": "Tutto il percorso",
+  "history.oneTripHint": "Con più di 7 giorni la mappa mostra un viaggio alla volta: scegline uno.",
   "history.statDriving": "Guida",
   "history.statSpeeding": "Eccessi",
   "history.prevTrip": "Viaggio precedente",
