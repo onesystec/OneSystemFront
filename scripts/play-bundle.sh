@@ -8,8 +8,8 @@ set -euo pipefail
 
 APP="${1:-onetrack}"
 case "$APP" in
-  onetrack) TASK="bundleOnetrackRelease"; FILE="OneTrack" ;;
-  onesystec) TASK="bundleOnesystecRelease"; FILE="OneSystec" ;;
+  onetrack) TASK="bundleOnetrackRelease"; FILE="OneTrack"; ID="com.onesystec.onetrack" ;;
+  onesystec) TASK="bundleOnesystecRelease"; FILE="OneSystec"; ID="com.onesystec.app" ;;
   *) echo "app must be onetrack or onesystec" >&2; exit 1 ;;
 esac
 
@@ -17,13 +17,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 [ -f android/keystore.properties ] || { echo "android/keystore.properties is missing: Play needs a signed bundle" >&2; exit 1; }
 [ -f android/app/google-services.json ] || { echo "android/app/google-services.json is missing (push notifications would not work)" >&2; exit 1; }
+grep -q "\"$ID\"" android/app/google-services.json || { echo "$ID is not in android/app/google-services.json: add it as an Android app in Firebase and replace the file" >&2; exit 1; }
 
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 
 npm run build
 npx cap sync android
-(cd android && ./gradlew "$TASK" --no-daemon)
+(cd android && ./gradlew "$TASK" -PonetrackId=com.onesystec.onetrack --no-daemon)
 
 AAB="android/app/build/outputs/bundle/${APP}Release/app-${APP}-release.aab"
 [ -f "$AAB" ] || { echo "the bundle was not produced" >&2; exit 1; }

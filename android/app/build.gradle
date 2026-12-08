@@ -5,6 +5,10 @@ apply plugin: 'com.android.application'
 def versionProps = new Properties()
 file("../version.properties").withInputStream { versionProps.load(it) }
 
+// OneTrack's id: the website's APK keeps com.onetrack.app (installed copies update over it). On Google Play that id belongs to
+// someone else, so scripts/play-bundle.sh passes -PonetrackId=com.onesystec.onetrack.
+def onetrackId = project.findProperty("onetrackId") ?: "com.onetrack.app"
+
 // Release signing, from android/keystore.properties (kept out of git). Without it a release build is unsigned.
 def keystoreProps = new Properties()
 def keystoreFile = file("../keystore.properties")
@@ -36,7 +40,7 @@ android {
         }
         onetrack {
             dimension = "app"
-            applicationId "com.onetrack.app"
+            applicationId onetrackId
             versionCode versionProps.getProperty("ONETRACK_VERSION_CODE").toInteger()
             versionName versionProps.getProperty("ONETRACK_VERSION_NAME")
         }
@@ -84,12 +88,12 @@ try {
     def servicesJSON = file('google-services.json')
     if (servicesJSON.text) {
         apply plugin: 'com.google.gms.google-services'
-        // Push needs the app registered in Firebase (its package in google-services.json). Until com.onetrack.app is there,
+        // Push needs the app registered in Firebase (its package in google-services.json). Until OneTrack's id is there,
         // OneTrack is built without it (and tells the website, see scripts/release-android.sh) instead of failing the build.
         def clients = new groovy.json.JsonSlurper().parseText(servicesJSON.text).client
         def packages = clients.collect { it.client_info.android_client_info.package_name }
         tasks.configureEach { task ->
-            if (task.name ==~ /process.*Onetrack.*GoogleServices/ && !packages.contains("com.onetrack.app")) task.enabled = false
+            if (task.name ==~ /process.*Onetrack.*GoogleServices/ && !packages.contains(onetrackId)) task.enabled = false
         }
     }
 } catch(Exception e) {
