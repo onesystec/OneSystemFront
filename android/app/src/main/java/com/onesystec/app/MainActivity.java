@@ -8,13 +8,14 @@ public class MainActivity extends BridgeActivity {
 
     /**
      * An app installed from Google Play must not update itself by any other route (Play's policy): the website is told so
-     * by "PlayStore" in the user agent (capacitor.play.config.json is the normal config plus that), and it then offers no
-     * APK download. The same app installed from our website's APK has no installer from Play and is left as it was.
+     * by "PlayStore" in the user agent (assets/play/capacitor.config.json is the normal config plus that), and it then offers no
+     * APK download. Capacitor takes the argument as a folder and always reads "capacitor.config.json" in it: pointing it at a file
+     * name finds nothing and silently starts the app from the bundled web files (origin https://localhost, which the API refuses). The same app installed from our website's APK has no installer from Play and is left as it was.
      */
     @Override
     protected void load() {
         if (installedFromPlayStore()) {
-            config = CapConfig.loadFromAssets(this, "capacitor.play.config.json");
+            config = CapConfig.loadFromAssets(this, "play");
         }
         super.load();
     }
