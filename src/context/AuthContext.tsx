@@ -6,6 +6,8 @@ import {
   login as apiLogin,
   loginSecondStep,
   loginWithEmailCode,
+  loginWithTrustedDevice,
+  removeTrustedDevice,
   resendLoginEmailCode,
   logoutRequest,
   startLoginTotpSetup,
@@ -13,6 +15,18 @@ import {
 } from "../lib/api";
 import { SESSION_ENDED_EVENT, clearToken, getToken, setSession } from "../lib/auth";
 import { rememberedLanguage, translate } from "../i18n";
+import {
+  biometricOfferDeclined,
+  biometricReady,
+  biometricSupported,
+  declineBiometricOffer,
+  forgetRegisteredDevice,
+  markDeviceStale,
+  registerBiometricDevice,
+  registeredDeviceId,
+  unlockDeviceSecret,
+  type RegisterOutcome,
+} from "../lib/biometric";
 import { disablePush, enablePush } from "../lib/push";
 import type { CurrentUser } from "../lib/types";
 
@@ -45,6 +59,17 @@ interface AuthContextValue {
   confirmAuthenticatorSetup: (mfaToken: string, code: string) => Promise<{ recoveryCodes: string[]; finish: () => void } | null>;
   /** Starts the session with tokens already issued (the web's "enter with the phone" receives them once the phone authorizes). */
   signInWithTokens: (tokens: { token: string; refreshToken?: string }) => void;
+  /** This phone is registered to sign in with fingerprint / face. */
+  biometricRegistered: boolean;
+  /** Just signed in on a phone that could register: the app offers it once. */
+  offerBiometric: boolean;
+  dismissBiometricOffer: (declined: boolean) => void;
+  /** Registers this phone (needs a session that confirmed the email). */
+  enableBiometrics: () => Promise<RegisterOutcome>;
+  /** Stops using fingerprint / face on this phone (and removes its registration on the server). */
+  disableBiometrics: () => Promise<void>;
+  /** The fingerprint / face prompt, then the sign-in. "stale": this phone's registration no longer works (the login falls back to the password). */
+  loginWithBiometrics: () => Promise<"ok" | "cancelled" | "stale" | "failed">;
   clearError: () => void;
   logout: () => void;
   /** Reads the user and organization again (after changing the company name or logo). */
@@ -110,10 +135,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(err.status !== 401 && err.message ? err.message : translate(language(), fallback));
   }, []);
 
+  const [biometricRegistered, setBiometricRegistered] = useState(() => biometricSupported() && registeredDeviceId() !== null);
+  const [offerBiometric, setOfferBiometric] = useState(false);
+
   const begin = useCallback((tokens: { token: string; refreshToken?: string }) => {
     setSession(tokens);
     setIsAuthenticated(true);
+    // A phone that is not registered yet, and whose person has not said "no", is offered the fingerprint / face once it is in.
+    if (biometricSupported() && !registeredDeviceId() && !biometricOfferDeclined()) {
+      void biometricReady().then((ready) => ready && setOfferBiometric(true));
+    }
   }, []);
+
+  const dismissBiometricOffer = useCallback((declined: boolean) => {
+    if (declined) declineBiometricOffer();
+    setOfferBiometric(false);
+  }, []);
+
+  const enableBiometrics = useCallback(async (): Promise<RegisterOutcome> => {
+    const outcome = await registerBiometricDevice();
+    if (outcome === "ok") setBiometricRegistered(true);
+    return outcome;
+  }, []);
+
+  const disableBiometrics = useCallback(async () => {
+    const id = registeredDeviceId();
+    if (id) await removeTrustedDevice(id).catch(() => undefined);
+    await forgetRegisteredDevice();
+    setBiometricRegistered(false);
+  }, []);
+
+  const loginWithBiometrics = useCallback<AuthContextValue["loginWithBiometrics"]>(async () => {
+    setError(null);
+    const unlocked = await unlockDeviceSecret();
+    if (unlocked === "gone") {
+      markDeviceStale();
+      setBiometricRegistered(false);
+      return "stale";
+    }
+    if (!unlocked) return "cancelled";
+    setLoading(true);
+    try {
+      begin(await loginWithTrustedDevice(unlocked.deviceId, unlocked.secret));
+      return "ok";
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        // The server no longer trusts this phone (removed, password changed, long unused): it has to confirm by email again.
+        markDeviceStale();
+        setBiometricRegistered(false);
+        return "stale";
+      }
+      setError(loginErrorMessage(err));
+      return "failed";
+    } finally {
+      setLoading(false);
+    }
+  }, [begin]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<LoginOutcome> => {
@@ -241,6 +318,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         beginAuthenticatorSetup,
         confirmAuthenticatorSetup,
         signInWithTokens: begin,
+        biometricRegistered,
+        offerBiometric,
+        dismissBiometricOffer,
+        enableBiometrics,
+        disableBiometrics,
+        loginWithBiometrics,
         clearError: () => setError(null),
         logout,
         refreshUser: loadCurrentUser,

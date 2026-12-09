@@ -43,6 +43,8 @@
       </array>
     </dict>
 	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Per accedere più velocemente a OneTrack con il tuo volto.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

@@ -3,6 +3,7 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { ViewingBanner } from "./components/ViewingBanner";
 import { OneTrackShell, StartRedirect } from "./components/layout/OneTrackShell";
 import { AppUpdateProvider } from "./context/AppUpdateContext";
+import { BiometricGate } from "./components/security/BiometricGate";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LanguageProvider, rememberedLanguage } from "./i18n";
@@ -50,6 +51,8 @@ export default function App() {
       <AppUpdateProvider>
         <BrowserRouter>
           <ViewingBanner />
+          {/* Phones only: the fingerprint / face lock when the app opens, and the one-time offer to turn it on. */}
+          <BiometricGate />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/vincular" element={<LinkInfoPage />} />

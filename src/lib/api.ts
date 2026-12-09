@@ -277,6 +277,18 @@ export const regenerateRecoveryCodes = (password: string, code: string): Promise
 export const listSessions = (): Promise<SessionInfo[]> => request("/auth/sessions");
 export const revokeSession = (id: string): Promise<void> => request(`/auth/sessions/${id}`, { method: "DELETE" });
 export const revokeOtherSessions = (): Promise<{ revoked: number }> => request("/auth/sessions/revoke-others", { method: "POST" });
+/** Fingerprint / face: the phone is registered once (after the email was confirmed in this session) and then signs in with its id and secret. */
+export interface TrustedDeviceInfo {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+export const enrollTrustedDevice = (replaces?: string | null): Promise<{ deviceId: string; secret: string; label: string; max: number }> =>
+  request("/auth/device/enroll", { method: "POST", body: JSON.stringify(replaces ? { replaces } : {}) });
+export const loginWithTrustedDevice = (deviceId: string, secret: string): Promise<SessionTokens> => publicRequest("/auth/device/login", { deviceId, secret });
+export const listTrustedDevices = (): Promise<{ max: number; devices: TrustedDeviceInfo[] }> => request("/auth/devices");
+export const removeTrustedDevice = (id: string): Promise<void> => request(`/auth/devices/${id}`, { method: "DELETE" });
 /** A member lost their phone: their authenticator is removed (and they are signed out everywhere). */
 export const resetMemberTotp = (userId: string): Promise<void> => request(`/users/${userId}/totp/reset`, { method: "POST" });
 export const resetPlatformUserTotp = (userId: string): Promise<void> => request(`/platform/users/${userId}/totp/reset`, { method: "POST" });

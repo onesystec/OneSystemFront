@@ -17,6 +17,7 @@ import {
 } from "../../lib/api";
 import { Panel } from "../analytics/Panel";
 import { SecurityModal as Modal } from "./SecurityModal";
+import { BiometricSettings } from "./BiometricSettings";
 import { LinkWebCard } from "./LinkWebCard";
 import { isNativeApp } from "../../lib/appFlavor";
 import { AuthenticatorEnroll } from "./AuthenticatorEnroll";
@@ -273,6 +274,8 @@ export function SecurityPanel() {
           {message && <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
         </section>
       </div>
+
+      <BiometricSettings />
 
       {dialog?.kind === "enroll" && (
         <Modal title={t("security.twoStep")} onClose={() => setDialog(null)}>

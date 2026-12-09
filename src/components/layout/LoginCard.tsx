@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Headset, KeyRound, Lock, Mail, MailCheck, QrCode, ShieldCheck, Smartphone, UserRound } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Fingerprint, Headset, KeyRound, Lock, Mail, MailCheck, QrCode, ShieldCheck, Smartphone, UserRound } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useT } from "../../i18n";
 import type { TotpSetup } from "../../lib/api";
@@ -8,6 +8,7 @@ import { CodeInput } from "../security/CodeInput";
 import { QrLoginPanel } from "../security/QrLoginPanel";
 import { RecoveryCodes } from "../security/RecoveryCodes";
 import { isMobileDevice } from "../../lib/appFlavor";
+import { biometricSupported } from "../../lib/biometric";
 
 /** Where "contact support" writes to: the platform's own mailbox. */
 export const SUPPORT_EMAIL = "onesystecsrl@gmail.com";
@@ -31,7 +32,7 @@ const CARD_CLASS = "glass-night rounded-3xl border p-4 text-white sm:p-8";
 /** The sign-in both apps share: a glass card meant to float over a dark picture. It goes on by itself to the second step when the account needs it. */
 export function LoginCard() {
   const t = useT();
-  const { login, submitSecondStep, submitEmailCode, resendEmailCode, beginAuthenticatorSetup, confirmAuthenticatorSetup, loading, error, clearError } = useAuth();
+  const { login, submitSecondStep, submitEmailCode, resendEmailCode, beginAuthenticatorSetup, confirmAuthenticatorSetup, loginWithBiometrics, biometricRegistered, loading, error, clearError } = useAuth();
   const [step, setStep] = useState<Step>({ kind: "credentials" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,6 +43,24 @@ export function LoginCard() {
   // After the email code is sent, asking for another waits a little (the server enforces it too).
   const [resendWait, setResendWait] = useState(0);
   const [resent, setResent] = useState(false);
+  // A phone registered for fingerprint / face tries that first; the password form is what is left when it can't.
+  const [biometricNote, setBiometricNote] = useState<string | null>(null);
+  const autoPrompted = useRef(false);
+  const canUseBiometrics = biometricSupported() && biometricRegistered;
+
+  async function signInWithBiometrics() {
+    setBiometricNote(null);
+    const result = await loginWithBiometrics();
+    if (result === "stale") setBiometricNote(t("biometric.staleDevice"));
+    else if (result === "failed") setBiometricNote(null); // the context already put the reason in `error`
+  }
+  useEffect(() => {
+    if (!canUseBiometrics || autoPrompted.current || step.kind !== "credentials") return;
+    autoPrompted.current = true;
+    void signInWithBiometrics();
+    // Once, when the sign-in screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canUseBiometrics]);
 
   const emailStep = step.kind === "email";
   useEffect(() => {
@@ -263,6 +282,25 @@ export function LoginCard() {
         <h1 className="text-xl font-semibold sm:text-2xl">{t("login.heading")}</h1>
       </div>
       <p className="mb-3 text-xs text-sky-100/90 sm:mb-7 sm:text-sm">{t("login.hint")}</p>
+
+      {canUseBiometrics && (
+        <>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void signInWithBiometrics()}
+            className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-violet-500 px-4 py-3 text-base font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:brightness-110 disabled:opacity-60 sm:mb-5"
+          >
+            <Fingerprint className="h-6 w-6" /> {t("biometric.useButton")}
+          </button>
+          <div className="mb-3 flex items-center gap-4 text-sm text-sky-100/90 sm:mb-5">
+            <span className="h-px flex-1 bg-white/30" />
+            {t("login.or")}
+            <span className="h-px flex-1 bg-white/30" />
+          </div>
+        </>
+      )}
+      {biometricNote && <p className="mb-4 rounded-lg bg-amber-400/20 px-3 py-2 text-sm text-amber-100">{biometricNote}</p>}
 
       <label className="mb-1.5 flex items-center gap-2 text-sm font-medium" htmlFor="email">
         <Mail className="h-5 w-5" /> {t("login.email")}
