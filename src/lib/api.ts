@@ -4,6 +4,7 @@ import { isNativeApp } from "./appFlavor";
 import { getRefreshToken, getToken } from "./auth";
 import { endSession, getFreshToken, renewSession } from "./session";
 import { MODULE_KEYS, MODULE_TEMPLATES, type ModuleKey } from "./modules";
+import type { SpeedCameraPass } from "./speedCameras";
 import type { TollPassageRecord } from "./tolls";
 import type {
   AlertPreferences,
@@ -479,6 +480,13 @@ export function getVehicleTollPassages(vehicleId: string, range: { from: Date; t
   if (range.to) params.set("to", range.to.toISOString());
   // Worked out from the route itself when asked: the passages the server stored stopped being recorded when detection was turned off.
   return request(`/vehicles/${vehicleId}/tolls?${params}`);
+}
+
+/** The fixed speed cameras a vehicle went past between two moments, worked out by the server from its route. */
+export function getVehicleSpeedCameras(vehicleId: string, range: { from: Date; to?: Date }): Promise<SpeedCameraPass[]> {
+  const params = new URLSearchParams({ from: range.from.toISOString() });
+  if (range.to) params.set("to", range.to.toISOString());
+  return request(`/vehicles/${vehicleId}/speed-cameras?${params}`);
 }
 
 export interface ReportParams {

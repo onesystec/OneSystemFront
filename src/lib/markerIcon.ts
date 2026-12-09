@@ -121,6 +121,24 @@ export function getTollIcon(kind: "entry" | "exit", toll: number, doubtful = fal
   return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
 }
 
+/** A fixed speed camera of a route as a small red 3D pin with a white camera (the limit it enforces is in its tooltip). */
+export function getSpeedCameraIcon(): google.maps.Icon | undefined {
+  if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;
+  const [light, base, shade] = ["#fca5a5", "#dc2626", "#7f1d1d"];
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="60" viewBox="0 0 48 60">' +
+    `<defs><radialGradient id="b" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${base}"/><stop offset="1" stop-color="${shade}"/></radialGradient>` +
+    '<filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>' +
+    '<ellipse cx="24" cy="55.5" rx="9" ry="2.8" fill="#0f172a" opacity="0.35" filter="url(#f)"/>' +
+    `<path d="M18.5 37 L24 55 L29.5 37 Z" fill="${shade}"/>` +
+    '<circle cx="24" cy="24" r="16" fill="url(#b)" stroke="#fff" stroke-width="2.6"/>' +
+    '<ellipse cx="19.5" cy="15.5" rx="8" ry="4.5" fill="#fff" opacity="0.38"/>' +
+    '<path d="M15 20.5h4l1.5-2.5h7l1.5 2.5h4a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H15a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 15 20.5Z" fill="#fff"/>' +
+    `<circle cx="24" cy="26.5" r="3.6" fill="${base}"/>` +
+    "</svg>";
+  return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
+}
+
 /** Where the route starts (green, with a dot) and ends (dark, with a chequered flag), as small 3D pins. */
 export function getRouteEndIcon(kind: "start" | "end"): google.maps.Icon | undefined {
   if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;

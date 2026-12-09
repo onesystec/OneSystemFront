@@ -11,6 +11,7 @@ import { speedingSummary, type Limits } from "../lib/speedTimeline";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
 import { useRoadSpeedLimits } from "../hooks/useRoadSpeedLimits";
+import { useSpeedCameras } from "../hooks/useSpeedCameras";
 import { useTollPasses } from "../hooks/useTollPasses";
 import { useHeaderSlots, useRoomyBar } from "../components/layout/headerSlots";
 import { useMapBackdrop } from "../components/layout/mapBackdrop";
@@ -259,6 +260,17 @@ function HistoryView({
     if (!(longPeriod || slice) || !activeTrip) return tollPasses;
     return tripEvents(activeTrip, [], tollPasses).flatMap((e) => (e.kind === "toll" ? [e.toll] : []));
   }, [longPeriod, slice, activeTrip, tollPasses]);
+  // The speed cameras the route went past; with one trip open, only that trip's.
+  const speedCameraPasses = useSpeedCameras(selectedVehicleId, from, to);
+  const shownCameras = useMemo(() => {
+    if (!(longPeriod || slice) || !activeTrip) return speedCameraPasses;
+    const start = new Date(activeTrip.startedAt).getTime();
+    const end = new Date(activeTrip.endedAt).getTime();
+    return speedCameraPasses.filter((c) => {
+      const at = new Date(c.ts).getTime();
+      return at >= start && at <= end;
+    });
+  }, [longPeriod, slice, activeTrip, speedCameraPasses]);
 
   if (fleetLoading) {
     return (
@@ -376,6 +388,13 @@ function HistoryView({
               <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
             </>
           )}
+        </div>
+      )}
+      {speedCameraPasses.length > 0 && (
+        <div className="col-span-2">
+          <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{t("history.speedCams")}</p>
+          <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{speedCameraPasses.length}</p>
+          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.speedCamCredit")}</p>
         </div>
       )}
       </section>
@@ -520,6 +539,7 @@ function HistoryView({
                   currentIndex={currentIndex}
                   speedLimit={shownLimits}
                   tolls={shownTolls}
+                  speedCameras={shownCameras}
                   frame={!wide || longPeriod}
                   fullscreen={mapFull}
                   onToggleFullscreen={toggleMapFull}
@@ -584,6 +604,12 @@ function HistoryView({
                       <ul className="styled-scrollbar mt-1 max-h-24 space-y-0.5 overflow-y-auto text-xs text-slate-600 dark:text-slate-300">{tollItems}</ul>
                       <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{t("history.tollCredit")}</p>
                     </details>
+                  )}
+                  {speedCameraPasses.length > 0 && (
+                    <p className="text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {t("history.speedCams")}: {speedCameraPasses.length}
+                      <span className="block text-[10px] font-normal text-slate-400 dark:text-slate-500">{t("history.speedCamCredit")}</span>
+                    </p>
                   )}
                   {longPeriod ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400">{t("history.oneTripHint")}</p>

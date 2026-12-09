@@ -19,7 +19,8 @@ import {
   zoomForSpeed,
 } from "../../lib/driveCamera";
 import { animateCamera, fitBoundsKeepingView, MAP_ID, prefersThreeD, PRO_TILT } from "../../lib/mapConfig";
-import { getPlaybackIcon, getRouteEndIcon, getTollIcon } from "../../lib/markerIcon";
+import { getPlaybackIcon, getRouteEndIcon, getSpeedCameraIcon, getTollIcon } from "../../lib/markerIcon";
+import type { SpeedCameraPass } from "../../lib/speedCameras";
 import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
 import type { Position, Trip } from "../../lib/types";
@@ -35,6 +36,8 @@ interface HistoryMapViewProps {
   incidents?: Incident[];
   /** The toll stations the route went through (only those, not every station on the map). */
   tolls?: TollPass[];
+  /** The fixed speed cameras the route went past (only those, not every camera on the map). */
+  speedCameras?: SpeedCameraPass[];
   /** The page's own full screen (see useInAppFullscreen): whether the map covers the screen, and the button that toggles it. */
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -281,6 +284,7 @@ export function HistoryMapView({
   speedLimit,
   incidents = [],
   tolls = [],
+  speedCameras = [],
   onIncidentSelect,
   onReplay,
   fullscreen = false,
@@ -418,6 +422,16 @@ export function HistoryMapView({
             position={{ lat: toll.lat, lng: toll.lng }}
             icon={getTollIcon(toll.kind, toll.toll, toll.doubtful)}
             title={`${t("history.toll")} ${toll.toll} · ${t(toll.kind === "entry" ? "history.tollEntry" : "history.tollExit")}: ${toll.name || t("history.tollUnnamed")}${toll.doubtful ? ` (${t("history.tollDoubtShort")})` : ""}`}
+            zIndex={6}
+          />
+        ))}
+
+        {speedCameras.map((cam) => (
+          <Marker
+            key={cam.id}
+            position={{ lat: cam.lat, lng: cam.lng }}
+            icon={getSpeedCameraIcon()}
+            title={`${t("history.speedCam")}${cam.maxspeed ? ` · ${t("history.speedCamLimit", { limit: cam.maxspeed })}` : ""}${cam.name ? `: ${cam.name}` : ""}`}
             zIndex={6}
           />
         ))}
