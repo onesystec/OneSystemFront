@@ -8,5 +8,8 @@
   },
   "android": {
     "allowMixedContent": false
+  },
+  "ios": {
+    "appendUserAgent": "OneTrackApp"
   }
 }
