@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { getStoredThemeEntry, setStoredTheme, setStoredThemeEntry, themeById, THEMES, type Palette, type Theme, type ThemeEntry, type ThemeKey } from "../lib/theme";
 import { EN_GMNL, modoDeMensaje } from "../lib/gmnl";
 
@@ -52,6 +53,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.setAttribute("data-flat", "");
     }
   }, [entry.palette]);
+
+  // Android: the strip behind the status bar is painted by the page (the theme's page colour; the Earth's space in OneSystec's two), so its icons
+  // are dark only over a light page: the simple light themes. Everywhere else they are light.
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "android") return;
+    const lightPage = entry.palette !== "onesystec" && entry.mode === "light";
+    SystemBars.setStyle({ style: lightPage ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+  }, [entry.palette, entry.mode]);
 
   // Dentro de GMNL el modo lo decide GMNL: cuando se cambia allí, aquí también.
   useEffect(() => {
