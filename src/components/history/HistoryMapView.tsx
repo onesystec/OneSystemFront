@@ -7,6 +7,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../i18n";
 import { INCIDENT_LABELS, type Incident } from "../../lib/drivingBehavior";
 import { IncidentCard } from "./IncidentCard";
+import { SpeedCameraCard } from "./SpeedCameraCard";
 import { incidentPinUrl, PIN_HEIGHT, PIN_WIDTH } from "../../lib/incidentPins";
 import {
   AHEAD_PX,
@@ -327,6 +328,8 @@ export function HistoryMapView({
   const [, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
+  /** The speed camera whose card is open (one card at a time: it shares the place with the incident's). */
+  const [openCamera, setOpenCamera] = useState<SpeedCameraPass | null>(null);
   /** The whole route is on screen as framed: the button that frames it has nothing to do until the map moves. */
   const [framed, setFramed] = useState(frame);
   // A trip chosen in the list takes the camera: stop following, in the same render that moves playback to it.
@@ -339,9 +342,11 @@ export function HistoryMapView({
 
   // Another vehicle or period brings other events: a pin left open would point at nothing.
   useEffect(() => setOpenIncident(null), [incidents]);
+  useEffect(() => setOpenCamera(null), [speedCameras, showCameras]);
   useEffect(() => {
     if (focusIncident) {
       setFollow(false);
+      setOpenCamera(null);
       setOpenIncident(focusIncident);
     }
   }, [focusIncident]);
@@ -469,6 +474,12 @@ export function HistoryMapView({
             icon={getSpeedCameraIcon()}
             title={`${t("history.speedCam")}${cam.maxspeed ? ` · ${t("history.speedCamLimit", { limit: cam.maxspeed })}` : ""}${cam.name ? `: ${cam.name}` : ""}`}
             zIndex={6}
+            onClick={() => {
+              setFollow(false);
+              setFramed(false);
+              setOpenIncident(null);
+              setOpenCamera(cam);
+            }}
           />
         ))}
 
@@ -482,6 +493,7 @@ export function HistoryMapView({
             onClick={() => {
               setFollow(false);
               setFramed(false);
+              setOpenCamera(null);
               setOpenIncident(incident);
               onIncidentSelect?.(incident);
             }}
@@ -492,7 +504,7 @@ export function HistoryMapView({
         {currentPosition && <PlaybackMarker position={currentPosition} overLimit={isOver(currentPosition.speed, speedLimit, currentIndex)} />}
       </Map>
       <MapVignette />
-      <MapHud compact side="right" traffic={false} className={`top-1/2 right-3 -translate-y-1/2 ${openIncident ? "max-sm:hidden" : ""}`} fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
+      <MapHud compact side="right" traffic={false} className={`top-1/2 right-3 -translate-y-1/2 ${openIncident || openCamera ? "max-sm:hidden" : ""}`} fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen} />
       {/* The glass class sets its own position, so the placing is on wrappers. */}
       <div className="absolute top-3 left-3 z-10">
         <div className="glass-bubble flex rounded-full p-1">
@@ -536,27 +548,30 @@ export function HistoryMapView({
         )}
       </div>
       {/* What a pin opens: a card of ours at the foot of the map (Google's own window cuts it short on a small map), above Google's logo. */}
-      {openIncident && (
+      {(openIncident || openCamera) && (
         <div className="pointer-events-none absolute inset-x-2 top-14 bottom-7 z-20 flex flex-col justify-end sm:right-auto sm:left-3 sm:w-72">
           <div className="styled-scrollbar pointer-events-auto max-h-full overflow-y-auto">
-            <IncidentCard
-              incident={openIncident}
-              onClose={() => setOpenIncident(null)}
-              onReplay={
-                onReplay &&
-                ((incident) => {
-                  setOpenIncident(null);
-                  setFollow(true);
-                  setFramed(false);
-                  onReplay(incident);
-                })
-              }
-            />
+            {openCamera && <SpeedCameraCard camera={openCamera} positions={positions} onClose={() => setOpenCamera(null)} />}
+            {openIncident && !openCamera && (
+              <IncidentCard
+                incident={openIncident}
+                onClose={() => setOpenIncident(null)}
+                onReplay={
+                  onReplay &&
+                  ((incident) => {
+                    setOpenIncident(null);
+                    setFollow(true);
+                    setFramed(false);
+                    onReplay(incident);
+                  })
+                }
+              />
+            )}
           </div>
         </div>
       )}
       {/* Only what is useful right now, in the middle of the bottom edge: Google's logo and credits keep their corners. */}
-      {!openIncident && (showFullRoute || !follow) && (
+      {!openIncident && !openCamera && (showFullRoute || !follow) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-3">
           {showFullRoute && (
             <button

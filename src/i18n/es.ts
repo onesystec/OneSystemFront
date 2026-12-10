@@ -1231,6 +1231,8 @@ export const es = {
   "history.speedCams": "Cámaras de velocidad",
   "history.speedCam": "Cámara de velocidad",
   "history.speedCamLimit": "límite {limit} km/h",
+  "history.speedCamNoLimit": "Límite desconocido",
+  "history.speedCamPassed": "Pasó por debajo del límite",
   "history.speedCamCredit": "Solo las fijas conocidas: datos © OpenStreetMap, no es una lista completa",
   "history.speedSummary": "máx. {max} · media {avg}",
   "history.today": "Hoy",

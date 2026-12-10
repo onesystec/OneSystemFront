@@ -1230,6 +1230,8 @@ export const it: Record<MessageKey, string> = {
   "history.speedCams": "Telecamere di velocità",
   "history.speedCam": "Telecamera di velocità",
   "history.speedCamLimit": "limite {limit} km/h",
+  "history.speedCamNoLimit": "Limite non noto",
+  "history.speedCamPassed": "Passaggio sotto il limite",
   "history.speedCamCredit": "Solo quelle fisse note: dati © OpenStreetMap, non è un elenco completo",
   "history.speedSummary": "max {max} · media {avg}",
   "history.today": "Oggi",
