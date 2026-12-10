@@ -187,7 +187,7 @@ export function NewFleetDialog({
                 <p className={SECTION}>{t("fleetNew.account")}</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("fleetNew.accountHint")}</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className={LABEL}>{t("fleetNew.email")}</label>
                   <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} autoComplete="off" />

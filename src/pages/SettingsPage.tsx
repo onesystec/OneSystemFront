@@ -104,7 +104,7 @@ function ProfilePanel() {
 
   return (
     <Panel title={t("settings.profile")}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-start">
         <div className="flex items-center gap-4">
           <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-white p-1 ring-1 ring-slate-200 dark:ring-white/10">
             {photo ? (
@@ -124,7 +124,7 @@ function ProfilePanel() {
           </div>
         </div>
 
-        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label}>
               <p className="text-xs font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">{label}</p>

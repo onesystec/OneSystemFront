@@ -84,7 +84,7 @@ export function ReportsPage() {
     <div className="styled-scrollbar h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
       <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{t("reports.ask")}</h1>
       <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{t("reports.askHint")}</p>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {GROUPS.map((group) => (
           <section key={group.title}>
             <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t(group.title)}</h2>

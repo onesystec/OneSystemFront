@@ -137,7 +137,7 @@ export function RangeCalendar({
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="hidden md:block">
           <Month year={before.getFullYear()} month={before.getMonth()} min={min} max={max} start={start} end={end} onPick={pick} />
         </div>

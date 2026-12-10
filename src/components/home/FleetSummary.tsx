@@ -83,7 +83,7 @@ export function FleetSummary({ vehicleIds, className, linkClassName }: { vehicle
           {period(t("home.todayShort"), fleetTotals(visible(numbers.today)))}
           {period(t("home.last7"), fleetTotals(week))}
           {score && (
-            <div className="col-span-2 grid gap-2 xl:grid-cols-1">
+            <div className="col-span-2 grid grid-cols-1 gap-2 xl:grid-cols-1">
               <div className={`${TILE} flex items-center justify-between gap-3`}>
                 <span className="text-sm font-semibold text-slate-900 dark:text-white">{t("home.fleetScore")}</span>
                 <ScoreDot score={score.score} />

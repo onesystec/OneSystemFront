@@ -174,7 +174,7 @@ export function HomePage() {
 
           {canSeeDriving && <FleetSummary vehicleIds={vehicleIds} className={CARD} linkClassName={LINK} />}
 
-          <div className="grid gap-5 lg:gap-6 xl:grid-cols-2 [&>section]:h-full">
+          <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-2 [&>section]:h-full">
             <section className={CARD}>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
@@ -248,7 +248,7 @@ export function HomePage() {
             {summary.moving.length === 0 ? (
               <p className="py-2 text-sm text-slate-500 dark:text-slate-400">{t("home.noMovingNow")}</p>
             ) : (
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
                 {summary.moving.map((vehicle) => (
                   <li key={vehicle.id} className="flex items-center gap-3 rounded-2xl bg-white/50 px-3 py-2.5 dark:bg-white/5">
                     <span className="glass-bubble flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 dark:text-slate-200">

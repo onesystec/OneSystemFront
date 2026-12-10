@@ -141,7 +141,7 @@ export function TagliandoPanel({ vehicleId }: { vehicleId: string }) {
           <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
             {t("tagliando.formHint")}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={LABEL} htmlFor="tg-km">{t("tagliando.kmAtService")}</label>
               <input id="tg-km" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} placeholder={data.lastKm?.toString() ?? "60000"} className={INPUT} />

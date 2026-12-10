@@ -183,7 +183,7 @@ export function SecurityPanel() {
       {/* Only the phone apps have a camera scanner: they authorize the web's "Entrar con el celular". */}
       {isNativeApp() && <LinkWebCard />}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section>
           <div className="mb-1 flex items-center gap-2">
             {status?.enabled ? <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> : <ShieldAlert className="h-5 w-5 text-amber-500" />}

@@ -39,7 +39,7 @@ export function VehicleChooser({
     .sort((a, b) => compare?.(a, b) || (a.plate ?? a.name).localeCompare(b.plate ?? b.name));
 
   return (
-    <div className="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div className="h-full overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
         <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{title}</h1>
         <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
@@ -64,7 +64,7 @@ export function VehicleChooser({
         {vehicles.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">{t("history.noVehicles")}</p>}
         {vehicles.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">{t("history.noMatch")}</p>}
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((v) => {
             const position = positions[v.id];
             const status = vehicleStatus(position, v.deviceId ? (seen.get(v.deviceId) ?? null) : null, thresholds);
@@ -73,7 +73,7 @@ export function VehicleChooser({
                 key={v.id}
                 type="button"
                 onClick={() => onSelect(v.id)}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white bg-white p-4 text-left shadow-lg shadow-slate-200/50 transition hover:border-blue-300 active:scale-[0.99] dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white bg-white p-4 text-left shadow-lg shadow-slate-200/50 transition hover:border-blue-300 active:scale-[0.99] dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold text-slate-900 dark:text-white">{v.plate ?? v.name}</span>

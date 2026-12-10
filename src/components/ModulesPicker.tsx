@@ -45,7 +45,7 @@ export function ModulesPicker({
           </span>
         )}
       </div>
-      <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
         {MODULE_KEYS.filter((key) => available.includes(key) && !HIDDEN_MODULES.includes(key)).map((key) => (
           <label key={key} className="flex items-start gap-1.5 text-sm text-slate-700 dark:text-slate-300">
             <input

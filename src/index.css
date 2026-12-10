@@ -138,9 +138,13 @@ html:not(.dark) main :is(h1 + p, header p:not(.glass)):not(:is(.glass, .glass-bu
  * Unlayered on purpose: it has to win over Tailwind's `bg-white` utility and the dark fills.
  */
 :is(.glass, .glass-night, .glass-bubble, .nav-pill-active, main :is(.rounded-2xl, .rounded-3xl).bg-white) {
-  position: relative;
   isolation: isolate;
   background: transparent;
+}
+/* Relative, so the layers inside have something to sit against; but never over a position the component asks for itself (the vehicle list over
+   the map is absolute): this rule is unlayered and would win over Tailwind's `absolute`, `fixed` and `sticky` and move it out of place. */
+:is(.glass, .glass-night, .glass-bubble, .nav-pill-active, main :is(.rounded-2xl, .rounded-3xl).bg-white):not(.absolute, .fixed, .sticky) {
+  position: relative;
 }
 :is(.glass, .glass-night, .glass-bubble, .nav-pill-active, main :is(.rounded-2xl, .rounded-3xl).bg-white)::after {
   content: "";

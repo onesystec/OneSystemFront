@@ -146,7 +146,7 @@ function ProfileView({ id }: { id: string }) {
           )}
 
           {tab === "perfil" && (
-            <div className="grid gap-4 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
               <div className="lg:col-span-2">
                 <OdometerCard key={profile.odometer.mode} vehicleId={vehicle.id} odometer={profile.odometer} canSet={canSetKm} onChanged={load} />
               </div>
@@ -403,7 +403,7 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
   return (
     <form onSubmit={save} className={CARD}>
       <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">{t("vehicleProfile.dataTitle")}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {field("vp-name", t("common.name"), name, setName, { max: 100 })}
         {field("vp-plate", t("common.plate"), plate, setPlate, { max: 20 })}
         {field("vp-brand", t("vehicleProfile.brand"), brand, setBrand, { max: 50 })}
@@ -464,7 +464,7 @@ function DataCard({ profile, canEdit, onSaved }: { profile: VehicleProfile; canE
         />
       </div>
 
-      <dl className="mt-4 grid gap-1 border-t border-slate-100 pt-3 text-sm sm:grid-cols-2 dark:border-white/10">
+      <dl className="mt-4 grid grid-cols-1 gap-1 border-t border-slate-100 pt-3 text-sm sm:grid-cols-2 dark:border-white/10">
         <div className="flex justify-between gap-2 sm:block">
           <dt className="text-xs text-slate-400 dark:text-slate-500">{t("common.device")}</dt>
           <dd className="text-slate-700 dark:text-slate-300">{imei ?? t("vehiclesPage.unassigned")}</dd>
