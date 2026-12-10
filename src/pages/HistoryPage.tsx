@@ -11,6 +11,7 @@ import { speedingSummary, type Limits } from "../lib/speedTimeline";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
 import { useRoadSpeedLimits } from "../hooks/useRoadSpeedLimits";
+import { useSnappedRoute } from "../hooks/useSnappedRoute";
 import { useSpeedCameras } from "../hooks/useSpeedCameras";
 import { useTollPasses } from "../hooks/useTollPasses";
 import { useHeaderSlots, useRoomyBar } from "../components/layout/headerSlots";
@@ -138,6 +139,16 @@ function HistoryView({
   );
   const { history: tripHistory, loading: tripHistoryLoading } = usePositionHistory(selectedVehicleId, detail?.from ?? null, detail?.to ?? null);
   const shown = useMemo(() => (longPeriod ? tripHistory : slice ? history.slice(...slice) : history), [longPeriod, tripHistory, history, slice]);
+  // The route on the streets (Google's Roads API, paid past a monthly allowance): only for the route on this map and only here, in Storico. A
+  // phone's open trip and a long period's chosen trip are asked by their own moments; the rest is the whole period.
+  const snapRange = useMemo(() => {
+    if (longPeriod) return detail;
+    if (slice && activeTrip) {
+      return { from: new Date(new Date(activeTrip.startedAt).getTime() - 1000), to: new Date(new Date(activeTrip.endedAt).getTime() + 1000) };
+    }
+    return { from, to };
+  }, [longPeriod, detail, slice, activeTrip, from, to]);
+  const snapped = useSnappedRoute(selectedVehicleId, snapRange?.from ?? null, snapRange?.to ?? null, shown.length >= 2 && !historyLoading && !tripHistoryLoading);
   const {
     playing,
     togglePlay,
@@ -540,6 +551,7 @@ function HistoryView({
                   speedLimit={shownLimits}
                   tolls={shownTolls}
                   speedCameras={shownCameras}
+                  snapped={snapped}
                   frame={!wide || longPeriod}
                   fullscreen={mapFull}
                   onToggleFullscreen={toggleMapFull}

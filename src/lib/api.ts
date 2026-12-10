@@ -4,6 +4,7 @@ import { isNativeApp } from "./appFlavor";
 import { getRefreshToken, getToken } from "./auth";
 import { endSession, getFreshToken, renewSession } from "./session";
 import { MODULE_KEYS, MODULE_TEMPLATES, type ModuleKey } from "./modules";
+import type { SnappedRouteReply } from "./snappedRoute";
 import type { SpeedCameraPass } from "./speedCameras";
 import type { TollPassageRecord } from "./tolls";
 import type {
@@ -487,6 +488,13 @@ export function getVehicleSpeedCameras(vehicleId: string, range: { from: Date; t
   const params = new URLSearchParams({ from: range.from.toISOString() });
   if (range.to) params.set("to", range.to.toISOString());
   return request(`/vehicles/${vehicleId}/speed-cameras?${params}`);
+}
+
+/** A route of Storico on the streets (the server asks Google's Roads API and keeps the answer): only Storico may call this. */
+export function getVehicleSnappedRoute(vehicleId: string, range: { from: Date; to?: Date }): Promise<SnappedRouteReply> {
+  const params = new URLSearchParams({ from: range.from.toISOString() });
+  if (range.to) params.set("to", range.to.toISOString());
+  return request(`/vehicles/${vehicleId}/snapped-route?${params}`);
 }
 
 export interface ReportParams {

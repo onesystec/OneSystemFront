@@ -24,6 +24,7 @@ import { getPlaybackIcon, getRouteEndIcon, getSpeedCameraIcon, getTollIcon } fro
 import { cameraPassStatus, speedAtPass, type SpeedCameraPass } from "../../lib/speedCameras";
 import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
+import { buildSnappedSegments, snappedTripPath, type SnappedRoute } from "../../lib/snappedRoute";
 import type { Position, Trip } from "../../lib/types";
 
 interface HistoryMapViewProps {
@@ -39,6 +40,8 @@ interface HistoryMapViewProps {
   tolls?: TollPass[];
   /** The fixed speed cameras the route went past (only those, not every camera on the map). */
   speedCameras?: SpeedCameraPass[];
+  /** The route on the streets, when the server gave one: drawn instead of the straight lines between reports. */
+  snapped?: SnappedRoute | null;
   /** The page's own full screen (see useInAppFullscreen): whether the map covers the screen, and the button that toggles it. */
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -308,6 +311,7 @@ export function HistoryMapView({
   incidents = [],
   tolls = [],
   speedCameras = [],
+  snapped = null,
   onIncidentSelect,
   onReplay,
   fullscreen = false,
@@ -368,8 +372,8 @@ export function HistoryMapView({
     );
   }
 
-  const segments = buildRouteSegments(positions, speedLimit);
-  const activePath = activeTrip ? tripPath(positions, activeTrip) : [];
+  const segments = snapped ? buildSnappedSegments(positions, speedLimit, snapped) : buildRouteSegments(positions, speedLimit);
+  const activePath = activeTrip ? (snapped ? snappedTripPath(snapped, activeTrip) : tripPath(positions, activeTrip)) : [];
   const center = currentPosition ?? positions[0]!;
 
   const stopFollowing = () => {
