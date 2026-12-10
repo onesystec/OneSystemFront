@@ -6,24 +6,31 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getStoredPalette, getStoredTheme, getStoredWallpaper, PALETTES, setStoredPalette, setStoredTheme, setStoredWallpaper, type Palette, type Theme, type Wallpaper } from "../lib/theme";
+import { getStoredThemeEntry, setStoredTheme, setStoredThemeEntry, themeById, THEMES, type Palette, type Theme, type ThemeEntry, type ThemeKey } from "../lib/theme";
 import { EN_GMNL, modoDeMensaje } from "../lib/gmnl";
 
 interface ThemeContextValue {
+  /** The mode (light or dark) of the theme in use: it drives the dark: styles and the map's own style. */
   theme: Theme;
+  /** Switches to the day or night twin of the theme in use; does nothing when it has none (see canToggleTheme). */
   toggleTheme: () => void;
+  canToggleTheme: boolean;
   palette: Palette;
-  setPalette: (palette: Palette) => void;
-  wallpaper: Wallpaper;
-  setWallpaper: (wallpaper: Wallpaper) => void;
+  themeId: ThemeKey;
+  setThemeId: (id: ThemeKey) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+const ONESYSTEC = { light: THEMES[0]!, dark: THEMES[1]! };
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getStoredTheme);
-  const [wallpaper, setWallpaperState] = useState<Wallpaper>(() => (EN_GMNL ? "tierra" : getStoredWallpaper()));
-  const [palette, setPaletteState] = useState<Palette>(() => (EN_GMNL ? "onetrack" : getStoredPalette()));
+  // Inside GMNL the app keeps OneSystec's own look and GMNL decides the mode.
+  const [entry, setEntry] = useState<ThemeEntry>(() => {
+    const stored = getStoredThemeEntry();
+    return EN_GMNL ? ONESYSTEC[stored.mode] : stored;
+  });
+  const theme = entry.mode;
 
   // Toggling a class on <html> (rather than wrapping the tree in a conditional
   // className) means every dark: utility anywhere in the app reacts to one
@@ -33,15 +40,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  // The colour theme is an attribute of <html> that themes.css reads (the default one has none). Inside GMNL the app keeps its own look.
+  // The look is two attributes of <html> that themes.css reads: data-palette (which one) and data-flat (every simple theme: no glass, no planet).
+  // OneSystec's own look has neither.
   useEffect(() => {
-    if (palette === "onetrack") document.documentElement.removeAttribute("data-palette");
-    else document.documentElement.setAttribute("data-palette", palette);
-  }, [palette]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-wallpaper", wallpaper);
-  }, [wallpaper]);
+    const root = document.documentElement;
+    if (entry.palette === "onesystec") {
+      root.removeAttribute("data-palette");
+      root.removeAttribute("data-flat");
+    } else {
+      root.setAttribute("data-palette", entry.palette);
+      root.setAttribute("data-flat", "");
+    }
+  }, [entry.palette]);
 
   // Dentro de GMNL el modo lo decide GMNL: cuando se cambia allí, aquí también.
   useEffect(() => {
@@ -50,43 +60,26 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const m = modoDeMensaje(e);
       if (!m) return;
       setStoredTheme(m);
-      setTheme(m);
+      setEntry(ONESYSTEC[m]);
     };
     window.addEventListener("message", alRecibir);
     return () => window.removeEventListener("message", alRecibir);
   }, []);
 
+  const setThemeId = useCallback((id: ThemeKey) => {
+    const next = themeById(id);
+    if (!next) return;
+    setStoredThemeEntry(next);
+    setEntry(next);
+  }, []);
+
+  const pair = entry.pair;
   const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === "dark" ? "light" : "dark";
-      setStoredTheme(next);
-      return next;
-    });
-  }, []);
-
-  // Choosing a theme also takes the mode it is made for (Bleu de France is a night theme), and the person can still switch it after.
-  const setPalette = useCallback((next: Palette) => {
-    setStoredPalette(next);
-    setPaletteState(next);
-    const info = PALETTES.find((p) => p.id === next);
-    if (info) {
-      setStoredWallpaper(info.wallpaper);
-      setWallpaperState(info.wallpaper);
-    }
-    const mode = info?.mode;
-    if (mode && !EN_GMNL) {
-      setStoredTheme(mode);
-      setTheme(mode);
-    }
-  }, []);
-
-  const setWallpaper = useCallback((next: Wallpaper) => {
-    setStoredWallpaper(next);
-    setWallpaperState(next);
-  }, []);
+    if (pair) setThemeId(pair);
+  }, [pair, setThemeId]);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, palette, setPalette, wallpaper, setWallpaper }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, canToggleTheme: !!pair && !EN_GMNL, palette: entry.palette, themeId: entry.id, setThemeId }}>
       {children}
     </ThemeContext.Provider>
   );

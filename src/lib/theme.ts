@@ -10,53 +10,64 @@ export function setStoredTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
 }
 
-/** The colour themes a person can pick: how the app looks (panels, buttons, tabs), never the colours that mean something on the map. */
-export type Palette = "onetrack" | "cantiere" | "bleu" | "contrasto";
+/**
+ * The looks a person can pick. "onesystec" is the app's own: frosted glass over the Earth turning in space (a light and a dark one, exclusive
+ * to OneSystec). The rest are simple, flat themes without glass or planet, like a map app (see themes.css).
+ */
+export type Palette = "onesystec" | "blu" | "cantiere" | "giallo" | "verde" | "viola" | "arancio";
 
-export interface PaletteInfo {
-  id: Palette;
-  /** Translation keys of its name and of the line under it. */
-  name: "palette.onetrack" | "palette.cantiere" | "palette.bleu" | "palette.contrasto";
-  hint: "palette.onetrackHint" | "palette.cantiereHint" | "palette.bleuHint" | "palette.contrastoHint";
+/** Keys of the translations: palette.<key> and palette.<key>Hint. */
+export type ThemeKey =
+  | "onesystecLight"
+  | "onesystecDark"
+  | "bluLight"
+  | "bluDark"
+  | "cantiereLight"
+  | "cantiereDark"
+  | "giallo"
+  | "verde"
+  | "viola"
+  | "arancio";
+
+export interface ThemeEntry {
+  id: ThemeKey;
+  palette: Palette;
+  mode: Theme;
   /** Colours of its sample: the accent, the panel and the page. */
   swatch: [string, string, string];
-  /** The mode it is made for: choosing it switches to this one (null: leaves the mode as it is). */
-  mode: Theme | null;
-  /** The wallpaper that comes with it (the person can change it after). */
-  wallpaper: Wallpaper;
+  /** The theme the moon button switches to (its day or night twin); none when it has no twin. */
+  pair?: ThemeKey;
 }
 
-/** What is behind the app: the Earth turning in space, the theme's own drawn background, or one plain colour. */
-export type Wallpaper = "tierra" | "tema" | "liso";
-export const WALLPAPERS: Wallpaper[] = ["tierra", "tema", "liso"];
-
-export const PALETTES: PaletteInfo[] = [
-  { id: "onetrack", name: "palette.onetrack", hint: "palette.onetrackHint", swatch: ["#3b82f6", "#ffffff", "#f5f3ff"], mode: null, wallpaper: "tierra" },
-  { id: "cantiere", name: "palette.cantiere", hint: "palette.cantiereHint", swatch: ["#FFCD11", "#3f464d", "#F4F2EA"], mode: "light", wallpaper: "tema" },
-  { id: "bleu", name: "palette.bleu", hint: "palette.bleuHint", swatch: ["#2F5BEA", "#0E1630", "#060B1C"], mode: "dark", wallpaper: "tema" },
-  { id: "contrasto", name: "palette.contrasto", hint: "palette.contrastoHint", swatch: ["#1a3aa8", "#ffffff", "#000000"], mode: "light", wallpaper: "liso" },
+export const THEMES: ThemeEntry[] = [
+  { id: "onesystecLight", palette: "onesystec", mode: "light", swatch: ["#3b82f6", "#ffffff", "#eef0f8"], pair: "onesystecDark" },
+  { id: "onesystecDark", palette: "onesystec", mode: "dark", swatch: ["#3b82f6", "#111729", "#05070f"], pair: "onesystecLight" },
+  { id: "bluLight", palette: "blu", mode: "light", swatch: ["#2563EB", "#FFFFFF", "#F8FAFC"], pair: "bluDark" },
+  { id: "bluDark", palette: "blu", mode: "dark", swatch: ["#3B82F6", "#1F2937", "#0B1220"], pair: "bluLight" },
+  { id: "cantiereLight", palette: "cantiere", mode: "light", swatch: ["#FFCD11", "#FFFFFF", "#E4E4E1"], pair: "cantiereDark" },
+  { id: "cantiereDark", palette: "cantiere", mode: "dark", swatch: ["#FFCD11", "#1F1F1F", "#121212"], pair: "cantiereLight" },
+  { id: "giallo", palette: "giallo", mode: "dark", swatch: ["#FACC15", "#1F2937", "#000000"] },
+  { id: "verde", palette: "verde", mode: "light", swatch: ["#16A34A", "#DCFCE7", "#F0FDF4"] },
+  { id: "viola", palette: "viola", mode: "dark", swatch: ["#8B5CF6", "#1E1B4B", "#0F0F1A"] },
+  { id: "arancio", palette: "arancio", mode: "dark", swatch: ["#F97316", "#292524", "#1F1B16"] },
 ];
 
-const PALETTE_KEY = "onesystem.palette";
+export const themeById = (id: string | null): ThemeEntry | undefined => THEMES.find((t) => t.id === id);
 
-export function getStoredPalette(): Palette {
-  const stored = localStorage.getItem(PALETTE_KEY);
-  return PALETTES.some((p) => p.id === stored) ? (stored as Palette) : "onetrack";
+const THEME_ID_KEY = "onesystem.themeId";
+
+/** The saved theme; without one, what the person had before there were several (the light or dark mode, the early colour themes). */
+export function getStoredThemeEntry(): ThemeEntry {
+  const saved = themeById(localStorage.getItem(THEME_ID_KEY));
+  if (saved) return saved;
+  const dark = getStoredTheme() === "dark";
+  const old = localStorage.getItem("onesystem.palette");
+  const id: ThemeKey =
+    old === "cantiere" ? (dark ? "cantiereDark" : "cantiereLight") : old === "bleu" ? "bluDark" : old === "contrasto" ? "giallo" : dark ? "onesystecDark" : "onesystecLight";
+  return themeById(id) ?? THEMES[0]!;
 }
 
-export function setStoredPalette(palette: Palette): void {
-  localStorage.setItem(PALETTE_KEY, palette);
-}
-
-const WALLPAPER_KEY = "onesystem.wallpaper";
-
-/** The saved wallpaper, or the one that comes with the saved theme. */
-export function getStoredWallpaper(): Wallpaper {
-  const stored = localStorage.getItem(WALLPAPER_KEY);
-  if (WALLPAPERS.some((w) => w === stored)) return stored as Wallpaper;
-  return PALETTES.find((p) => p.id === getStoredPalette())?.wallpaper ?? "tierra";
-}
-
-export function setStoredWallpaper(wallpaper: Wallpaper): void {
-  localStorage.setItem(WALLPAPER_KEY, wallpaper);
+export function setStoredThemeEntry(entry: ThemeEntry): void {
+  localStorage.setItem(THEME_ID_KEY, entry.id);
+  setStoredTheme(entry.mode);
 }

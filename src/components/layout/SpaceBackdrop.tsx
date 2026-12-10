@@ -546,9 +546,9 @@ function loadTexture(gl: WebGLRenderingContext, unit: number, urls: string[], on
 
 export function SpaceBackdrop({ layout = "app", theme = "dark" }: { layout?: BackdropLayout; theme?: "light" | "dark" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Only with the Earth as wallpaper is the scene drawn; with another one the canvas is not there and the GPU stays free (the CSS wallpaper shows).
-  const { wallpaper } = useTheme();
-  const earth = wallpaper === "tierra";
+  // The Earth is OneSystec's own: only its two themes draw the scene. In the simple themes the canvas is not there and the GPU stays free.
+  const { palette } = useTheme();
+  const earth = palette === "onesystec";
 
   useEffect(() => {
     const canvas = canvasRef.current;

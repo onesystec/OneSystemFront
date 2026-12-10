@@ -1,167 +1,208 @@
 /*
- * Colour themes. A person picks one in the header (ThemeContext sets data-palette on <html>; OneTrack's own look has no attribute).
- * A theme only re-colours the app itself: Tailwind's colour ramps are CSS variables, so remapping the ramps the app's chrome uses (blue,
- * sky, violet and indigo for accents; slate for panels, text and borders) re-themes every screen without touching one component. What the
- * map says with colour (speed limits, tolls, cameras, vehicle states) is drawn from fixed hex values in code and never changes.
- * Each theme works in both modes; the dark ones add their own values under html.dark.
+ * Colour themes. Two families:
+ *  - OneSystec (light and dark): the app's own look, frosted glass over the Earth turning in space. No attribute on <html>.
+ *  - The simple themes (blu, cantiere, giallo, verde, viola, arancio): flat, like a map app: solid panels, thin borders, a plain background,
+ *    no glass and no planet. ThemeContext sets data-flat and data-palette on <html>.
+ * Tailwind's colour ramps are CSS variables, so remapping the ramps the app's chrome uses (blue, indigo, violet and purple for the accent, sky
+ * for the second colour, slate for text, panels and borders) re-themes every screen without touching a component; --radius-* does the same
+ * for corners. What the map says with colour (speed limits, tolls, cameras, vehicle states) is drawn from fixed hex values in code and never
+ * changes. Generated from the palettes in the design brief; edit the values, keep the shape.
  */
 
-/* ---------- Cantiere: steel grey with yellow touches (Caterpillar-like), warm greys ---------- */
+/* ---------- blu ---------- */
+html[data-palette="blu"] {
+  --color-blue-50: #f1f4fc; --color-blue-100: #e2e9f8; --color-blue-200: #bed0f9; --color-blue-300: #8faff5; --color-blue-400: #608df0; --color-blue-500: #497dee; --color-blue-600: #316cec; --color-blue-700: #1453dc; --color-blue-800: #1145b6; --color-blue-900: #0e3895; --color-blue-950: #0a286b;
+  --color-indigo-50: #f1f4fc; --color-indigo-100: #e2e9f8; --color-indigo-200: #bed0f9; --color-indigo-300: #8faff5; --color-indigo-400: #608df0; --color-indigo-500: #497dee; --color-indigo-600: #316cec; --color-indigo-700: #1453dc; --color-indigo-800: #1145b6; --color-indigo-900: #0e3895; --color-indigo-950: #0a286b;
+  --color-violet-50: #f1f4fc; --color-violet-100: #e2e9f8; --color-violet-200: #bed0f9; --color-violet-300: #8faff5; --color-violet-400: #608df0; --color-violet-500: #497dee; --color-violet-600: #316cec; --color-violet-700: #1453dc; --color-violet-800: #1145b6; --color-violet-900: #0e3895; --color-violet-950: #0a286b;
+  --color-purple-50: #f1f4fc; --color-purple-100: #e2e9f8; --color-purple-200: #bed0f9; --color-purple-300: #8faff5; --color-purple-400: #608df0; --color-purple-500: #497dee; --color-purple-600: #316cec; --color-purple-700: #1453dc; --color-purple-800: #1145b6; --color-purple-900: #0e3895; --color-purple-950: #0a286b;
+  --color-sky-50: #f0fafc; --color-sky-100: #e2f5f9; --color-sky-200: #bdf1fa; --color-sky-300: #8ee7f6; --color-sky-400: #5fddf2; --color-sky-500: #13c6e5; --color-sky-600: #0c7f92; --color-sky-700: #085a68; --color-sky-800: #053942; --color-sky-900: #031d21; --color-sky-950: #021013;
+  --color-slate-50: #f8f8fa; --color-slate-100: #f0f2f4; --color-slate-200: #e1e4ea; --color-slate-300: #c4c9d4; --color-slate-400: #959eb2; --color-slate-500: #6b7994; --color-slate-600: #515c70; --color-slate-700: #3c4453; --color-slate-800: #292e38; --color-slate-900: #0F172A; --color-slate-950: #0f1115;
+  --radius-lg: 8px; --radius-xl: 12px; --radius-2xl: 12px; --radius-3xl: 16px;
+  --brand-cyan: #608df0; --brand-blue: #497dee; --brand-indigo: #316cec; --brand-violet: #1453dc; --brand-deep: #1145b6; --brand-navy: #0a286b;
+  --brand-gradient: linear-gradient(135deg, #608df0 0%, #316cec 55%, #1145b6 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #608df024 0%, #316cec24 55%, #1145b624 100%);
+}
+html[data-palette="blu"]:not(.dark) {
+  --t-bg: #F8FAFC; --t-surface: #FFFFFF; --t-surface-2: #F1F5F9; --t-text: #0F172A; --t-border: #E2E8F0;
+  --t-accent: #2563EB; --t-on-accent: #ffffff; --t-accent-text: #1D4ED8; --t-shadow: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.1);
+  --color-white: var(--t-surface); color-scheme: light;
+}
+html.dark[data-palette="blu"] {
+  --t-bg: #0B1220; --t-surface: #1F2937; --t-surface-2: #2A3647; --t-text: #E5E7EB; --t-border: #374151;
+  --t-accent: #3B82F6; --t-on-accent: #ffffff; --t-accent-text: #60A5FA; --t-shadow: 0 1px 2px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+/* ---------- cantiere ---------- */
 html[data-palette="cantiere"] {
-  --accent-pop: #ffcd11;
-  --brand-cyan: #8b939a;
-  --brand-blue: #4b5258;
-  --brand-indigo: #3f464d;
-  --brand-violet: #3a4046;
-  --brand-deep: #262b30;
-  --brand-navy: #1b1f23;
-  --brand-gradient: linear-gradient(135deg, #7f878f 0%, #4b5258 45%, #262b30 100%);
-  --brand-gradient-soft: linear-gradient(135deg, rgba(127, 135, 143, 0.14) 0%, rgba(75, 82, 88, 0.14) 45%, rgba(38, 43, 48, 0.14) 100%);
-
-  --color-blue-50: #f4f5f6; --color-blue-100: #e6e8ea; --color-blue-200: #cdd1d5; --color-blue-300: #a9afb5; --color-blue-400: #8b939a;
-  --color-blue-500: #5b636b; --color-blue-600: #3f464d; --color-blue-700: #32383e; --color-blue-800: #262b30; --color-blue-900: #1b1f23; --color-blue-950: #101316;
-  --color-indigo-50: #f4f5f6; --color-indigo-100: #e6e8ea; --color-indigo-200: #cdd1d5; --color-indigo-300: #a9afb5; --color-indigo-400: #8b939a;
-  --color-indigo-500: #5b636b; --color-indigo-600: #3f464d; --color-indigo-700: #32383e; --color-indigo-800: #262b30; --color-indigo-900: #1b1f23; --color-indigo-950: #101316;
-  --color-violet-50: #f6f5f2; --color-violet-100: #eceae4; --color-violet-200: #d6d3c9; --color-violet-300: #b5b1a3; --color-violet-400: #938e7f;
-  --color-violet-500: #6d695d; --color-violet-600: #4d4a41; --color-violet-700: #3b3932; --color-violet-800: #2a2924; --color-violet-900: #1c1b18; --color-violet-950: #100f0d;
-  --color-purple-100: #eceae4; --color-purple-500: #6d695d; --color-purple-600: #4d4a41; --color-purple-700: #3b3932;
-  --color-sky-50: #f3f6f8; --color-sky-100: #e4eaee; --color-sky-200: #ccd6dd; --color-sky-300: #a8b8c3; --color-sky-400: #8499a8;
-  --color-sky-500: #627889; --color-sky-600: #4a5d6c; --color-sky-700: #3a4954; --color-sky-800: #2b363e; --color-sky-900: #1e262b; --color-sky-950: #11161a;
-
-  --color-slate-50: #faf9f6; --color-slate-100: #f3f1ea; --color-slate-200: #e5e2d8; --color-slate-300: #cdc9bb; --color-slate-400: #a29d8e;
-  --color-slate-500: #7a766a; --color-slate-600: #5b5850; --color-slate-700: #44423c; --color-slate-800: #2d2c28; --color-slate-900: #1c1b19; --color-slate-950: #0f0f0e;
+  --color-blue-50: #fcf9f0; --color-blue-100: #f9f4e2; --color-blue-200: #faedbd; --color-blue-300: #f6e08e; --color-blue-400: #f2d35f; --color-blue-500: #e2b712; --color-blue-600: #8e720b; --color-blue-700: #635008; --color-blue-800: #3d3105; --color-blue-900: #1c1702; --color-blue-950: #130f02;
+  --color-indigo-50: #fcf9f0; --color-indigo-100: #f9f4e2; --color-indigo-200: #faedbd; --color-indigo-300: #f6e08e; --color-indigo-400: #f2d35f; --color-indigo-500: #e2b712; --color-indigo-600: #8e720b; --color-indigo-700: #635008; --color-indigo-800: #3d3105; --color-indigo-900: #1c1702; --color-indigo-950: #130f02;
+  --color-violet-50: #fcf9f0; --color-violet-100: #f9f4e2; --color-violet-200: #faedbd; --color-violet-300: #f6e08e; --color-violet-400: #f2d35f; --color-violet-500: #e2b712; --color-violet-600: #8e720b; --color-violet-700: #635008; --color-violet-800: #3d3105; --color-violet-900: #1c1702; --color-violet-950: #130f02;
+  --color-purple-50: #fcf9f0; --color-purple-100: #f9f4e2; --color-purple-200: #faedbd; --color-purple-300: #f6e08e; --color-purple-400: #f2d35f; --color-purple-500: #e2b712; --color-purple-600: #8e720b; --color-purple-700: #635008; --color-purple-800: #3d3105; --color-purple-900: #1c1702; --color-purple-950: #130f02;
+  --color-sky-50: #f6f6f6; --color-sky-100: #ededee; --color-sky-200: #dadbdd; --color-sky-300: #bfc2c5; --color-sky-400: #a4a8ac; --color-sky-500: #8a8f94; --color-sky-600: #70757b; --color-sky-700: #5a5e63; --color-sky-800: #474a4d; --color-sky-900: #36383b; --color-sky-950: #202123;
+  --color-slate-50: #f9f9f8; --color-slate-100: #f3f2f2; --color-slate-200: #e7e6e4; --color-slate-300: #cfcdc9; --color-slate-400: #a8a59f; --color-slate-500: #868279; --color-slate-600: #66635c; --color-slate-700: #4b4944; --color-slate-800: #33312e; --color-slate-900: #1C1C1C; --color-slate-950: #131211;
+  --radius-lg: 2px; --radius-xl: 4px; --radius-2xl: 6px; --radius-3xl: 8px;
+  --brand-cyan: #f2d35f; --brand-blue: #e2b712; --brand-indigo: #8e720b; --brand-violet: #635008; --brand-deep: #3d3105; --brand-navy: #130f02;
+  --brand-gradient: linear-gradient(135deg, #f2d35f 0%, #8e720b 55%, #3d3105 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #f2d35f24 0%, #8e720b24 55%, #3d310524 100%);
 }
-html[data-palette="cantiere"] body { background: #ece9df; }
-html.dark[data-palette="cantiere"] body { background: #0a0a09; }
-html[data-palette="cantiere"] .app-wallpaper,
-html[data-palette="cantiere"] .app-wallpaper-night {
-  background-color: #0b0b0a;
-  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #2a2a25 0%, #14140f 45%, #0b0b0a 75%);
+html[data-palette="cantiere"]:not(.dark) {
+  --t-bg: #E4E4E1; --t-surface: #FFFFFF; --t-surface-2: #F1F1EE; --t-text: #1C1C1C; --t-border: #C4C4BE;
+  --t-accent: #FFCD11; --t-on-accent: #111111; --t-accent-text: #7A5C00; --t-shadow: 0 1px 0 rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.08);
+  --color-white: var(--t-surface); color-scheme: light;
 }
-/* The yellow: where the eye should land (the page you are on, focus, selected text), never as text on a light panel. */
-html[data-palette="cantiere"] .nav-pill-active::before {
+html.dark[data-palette="cantiere"] {
+  --t-bg: #121212; --t-surface: #1F1F1F; --t-surface-2: #2B2B2B; --t-text: #F2F2F2; --t-border: #3A3A3A;
+  --t-accent: #FFCD11; --t-on-accent: #111111; --t-accent-text: #FFCD11; --t-shadow: 0 1px 0 rgba(255,255,255,.04), 0 2px 6px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+/* ---------- giallo ---------- */
+html[data-palette="giallo"] {
+  --color-blue-50: #fcf9f0; --color-blue-100: #f9f4e2; --color-blue-200: #faedbd; --color-blue-300: #f6e18e; --color-blue-400: #f2d45f; --color-blue-500: #e0b712; --color-blue-600: #89700b; --color-blue-700: #5e4d08; --color-blue-800: #392e05; --color-blue-900: #181302; --color-blue-950: #130f02;
+  --color-indigo-50: #fcf9f0; --color-indigo-100: #f9f4e2; --color-indigo-200: #faedbd; --color-indigo-300: #f6e18e; --color-indigo-400: #f2d45f; --color-indigo-500: #e0b712; --color-indigo-600: #89700b; --color-indigo-700: #5e4d08; --color-indigo-800: #392e05; --color-indigo-900: #181302; --color-indigo-950: #130f02;
+  --color-violet-50: #fcf9f0; --color-violet-100: #f9f4e2; --color-violet-200: #faedbd; --color-violet-300: #f6e18e; --color-violet-400: #f2d45f; --color-violet-500: #e0b712; --color-violet-600: #89700b; --color-violet-700: #5e4d08; --color-violet-800: #392e05; --color-violet-900: #181302; --color-violet-950: #130f02;
+  --color-purple-50: #fcf9f0; --color-purple-100: #f9f4e2; --color-purple-200: #faedbd; --color-purple-300: #f6e18e; --color-purple-400: #f2d45f; --color-purple-500: #e0b712; --color-purple-600: #89700b; --color-purple-700: #5e4d08; --color-purple-800: #392e05; --color-purple-900: #181302; --color-purple-950: #130f02;
+  --color-sky-50: #f0fafc; --color-sky-100: #e2f6f9; --color-sky-200: #bdf2fa; --color-sky-300: #8ee8f6; --color-sky-400: #5fdef2; --color-sky-500: #13c9e5; --color-sky-600: #0c8092; --color-sky-700: #085b68; --color-sky-800: #053a42; --color-sky-900: #031d21; --color-sky-950: #021113;
+  --color-slate-50: #f8f8f9; --color-slate-100: #f1f2f3; --color-slate-200: #e4e5e7; --color-slate-300: #c9cbcf; --color-slate-400: #9ea1a9; --color-slate-500: #787d87; --color-slate-600: #5b5f67; --color-slate-700: #43464c; --color-slate-800: #2e2f33; --color-slate-900: #1d1e20; --color-slate-950: #111113;
+  --radius-lg: 4px; --radius-xl: 6px; --radius-2xl: 8px; --radius-3xl: 10px;
+  --brand-cyan: #f2d45f; --brand-blue: #e0b712; --brand-indigo: #89700b; --brand-violet: #5e4d08; --brand-deep: #392e05; --brand-navy: #130f02;
+  --brand-gradient: linear-gradient(135deg, #f2d45f 0%, #89700b 55%, #392e05 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #f2d45f24 0%, #89700b24 55%, #392e0524 100%);
+}
+html.dark[data-palette="giallo"] {
+  --t-bg: #000000; --t-surface: #1F2937; --t-surface-2: #2B3646; --t-text: #F9FAFB; --t-border: #6B7280;
+  --t-accent: #FACC15; --t-on-accent: #000000; --t-accent-text: #FACC15; --t-shadow: 0 0 0 1px rgba(250,204,21,.18);
+  color-scheme: dark;
+}
+/* ---------- verde ---------- */
+html[data-palette="verde"] {
+  --color-blue-50: #f1fbf5; --color-blue-100: #e3f7ea; --color-blue-200: #c0f7d4; --color-blue-300: #93f0b6; --color-blue-400: #66ea97; --color-blue-500: #1dd862; --color-blue-600: #12873d; --color-blue-700: #0d5e2b; --color-blue-800: #083a1b; --color-blue-900: #041b0c; --color-blue-950: #021208;
+  --color-indigo-50: #f1fbf5; --color-indigo-100: #e3f7ea; --color-indigo-200: #c0f7d4; --color-indigo-300: #93f0b6; --color-indigo-400: #66ea97; --color-indigo-500: #1dd862; --color-indigo-600: #12873d; --color-indigo-700: #0d5e2b; --color-indigo-800: #083a1b; --color-indigo-900: #041b0c; --color-indigo-950: #021208;
+  --color-violet-50: #f1fbf5; --color-violet-100: #e3f7ea; --color-violet-200: #c0f7d4; --color-violet-300: #93f0b6; --color-violet-400: #66ea97; --color-violet-500: #1dd862; --color-violet-600: #12873d; --color-violet-700: #0d5e2b; --color-violet-800: #083a1b; --color-violet-900: #041b0c; --color-violet-950: #021208;
+  --color-purple-50: #f1fbf5; --color-purple-100: #e3f7ea; --color-purple-200: #c0f7d4; --color-purple-300: #93f0b6; --color-purple-400: #66ea97; --color-purple-500: #1dd862; --color-purple-600: #12873d; --color-purple-700: #0d5e2b; --color-purple-800: #083a1b; --color-purple-900: #041b0c; --color-purple-950: #021208;
+  --color-sky-50: #f0fcf8; --color-sky-100: #e2f8f1; --color-sky-200: #bdf9e5; --color-sky-300: #8ef5d3; --color-sky-400: #5ff1c1; --color-sky-500: #13dd9a; --color-sky-600: #0b835c; --color-sky-700: #08593e; --color-sky-800: #043424; --color-sky-900: #02130d; --color-sky-950: #02130d;
+  --color-slate-50: #f7faf8; --color-slate-100: #f0f5f2; --color-slate-200: #e0ebe5; --color-slate-300: #c2d6ca; --color-slate-400: #91b6a0; --color-slate-500: #66997b; --color-slate-600: #4e745e; --color-slate-700: #395645; --color-slate-800: #273a2f; --color-slate-900: #14532D; --color-slate-950: #0e1511;
+  --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 20px; --radius-3xl: 24px;
+  --brand-cyan: #66ea97; --brand-blue: #1dd862; --brand-indigo: #12873d; --brand-violet: #0d5e2b; --brand-deep: #083a1b; --brand-navy: #021208;
+  --brand-gradient: linear-gradient(135deg, #66ea97 0%, #12873d 55%, #083a1b 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #66ea9724 0%, #12873d24 55%, #083a1b24 100%);
+}
+html[data-palette="verde"]:not(.dark) {
+  --t-bg: #F0FDF4; --t-surface: #DCFCE7; --t-surface-2: #F0FDF4; --t-text: #14532D; --t-border: #A7E3BC;
+  --t-accent: #16A34A; --t-on-accent: #ffffff; --t-accent-text: #15803D; --t-shadow: 0 1px 2px rgba(20,83,45,.08), 0 2px 6px rgba(20,83,45,.08);
+  --color-white: var(--t-surface); color-scheme: light;
+}
+/* ---------- viola ---------- */
+html[data-palette="viola"] {
+  --color-blue-50: #f4f0fc; --color-blue-100: #e9e2f9; --color-blue-200: #cfbdfa; --color-blue-300: #ae8ef6; --color-blue-400: #8c5ff2; --color-blue-500: #7b47f0; --color-blue-600: #6a2fee; --color-blue-700: #5012de; --color-blue-800: #430fb8; --color-blue-900: #370c97; --color-blue-950: #27096d;
+  --color-indigo-50: #f4f0fc; --color-indigo-100: #e9e2f9; --color-indigo-200: #cfbdfa; --color-indigo-300: #ae8ef6; --color-indigo-400: #8c5ff2; --color-indigo-500: #7b47f0; --color-indigo-600: #6a2fee; --color-indigo-700: #5012de; --color-indigo-800: #430fb8; --color-indigo-900: #370c97; --color-indigo-950: #27096d;
+  --color-violet-50: #f4f0fc; --color-violet-100: #e9e2f9; --color-violet-200: #cfbdfa; --color-violet-300: #ae8ef6; --color-violet-400: #8c5ff2; --color-violet-500: #7b47f0; --color-violet-600: #6a2fee; --color-violet-700: #5012de; --color-violet-800: #430fb8; --color-violet-900: #370c97; --color-violet-950: #27096d;
+  --color-purple-50: #f4f0fc; --color-purple-100: #e9e2f9; --color-purple-200: #cfbdfa; --color-purple-300: #ae8ef6; --color-purple-400: #8c5ff2; --color-purple-500: #7b47f0; --color-purple-600: #6a2fee; --color-purple-700: #5012de; --color-purple-800: #430fb8; --color-purple-900: #370c97; --color-purple-950: #27096d;
+  --color-sky-50: #fcf1f6; --color-sky-100: #f8e2ed; --color-sky-200: #f8bedb; --color-sky-300: #f390c1; --color-sky-400: #ef62a7; --color-sky-500: #ea3890; --color-sky-600: #de1779; --color-sky-700: #b41362; --color-sky-800: #8f0f4e; --color-sky-900: #6f0c3d; --color-sky-950: #450726;
+  --color-slate-50: #f8f7fa; --color-slate-100: #f1f0f5; --color-slate-200: #e3e1ea; --color-slate-300: #c7c3d5; --color-slate-400: #9b93b4; --color-slate-500: #746996; --color-slate-600: #584f72; --color-slate-700: #413b54; --color-slate-800: #2c2839; --color-slate-900: #1c1924; --color-slate-950: #100f15;
+  --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 20px; --radius-3xl: 28px;
+  --brand-cyan: #8c5ff2; --brand-blue: #7b47f0; --brand-indigo: #6a2fee; --brand-violet: #5012de; --brand-deep: #430fb8; --brand-navy: #27096d;
+  --brand-gradient: linear-gradient(135deg, #8c5ff2 0%, #6a2fee 55%, #430fb8 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #8c5ff224 0%, #6a2fee24 55%, #430fb824 100%);
+}
+html.dark[data-palette="viola"] {
+  --t-bg: #0F0F1A; --t-surface: #1E1B4B; --t-surface-2: #2A2766; --t-text: #F3F4F6; --t-border: #3B3780;
+  --t-accent: #8B5CF6; --t-on-accent: #ffffff; --t-accent-text: #A78BFA; --t-shadow: 0 2px 10px rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+/* ---------- arancio ---------- */
+html[data-palette="arancio"] {
+  --color-blue-50: #fcf5f0; --color-blue-100: #f9ebe2; --color-blue-200: #fad6bd; --color-blue-300: #f6b88e; --color-blue-400: #f29b5f; --color-blue-500: #ed7521; --color-blue-600: #bd560f; --color-blue-700: #92430c; --color-blue-800: #6d3209; --color-blue-900: #4b2306; --color-blue-950: #210f03;
+  --color-indigo-50: #fcf5f0; --color-indigo-100: #f9ebe2; --color-indigo-200: #fad6bd; --color-indigo-300: #f6b88e; --color-indigo-400: #f29b5f; --color-indigo-500: #ed7521; --color-indigo-600: #bd560f; --color-indigo-700: #92430c; --color-indigo-800: #6d3209; --color-indigo-900: #4b2306; --color-indigo-950: #210f03;
+  --color-violet-50: #fcf5f0; --color-violet-100: #f9ebe2; --color-violet-200: #fad6bd; --color-violet-300: #f6b88e; --color-violet-400: #f29b5f; --color-violet-500: #ed7521; --color-violet-600: #bd560f; --color-violet-700: #92430c; --color-violet-800: #6d3209; --color-violet-900: #4b2306; --color-violet-950: #210f03;
+  --color-purple-50: #fcf5f0; --color-purple-100: #f9ebe2; --color-purple-200: #fad6bd; --color-purple-300: #f6b88e; --color-purple-400: #f29b5f; --color-purple-500: #ed7521; --color-purple-600: #bd560f; --color-purple-700: #92430c; --color-purple-800: #6d3209; --color-purple-900: #4b2306; --color-purple-950: #210f03;
+  --color-sky-50: #fcf9f0; --color-sky-100: #f9f2e2; --color-sky-200: #fae9bd; --color-sky-300: #f6d98e; --color-sky-400: #f2c95f; --color-sky-500: #e5aa13; --color-sky-600: #926d0c; --color-sky-700: #684d08; --color-sky-800: #423105; --color-sky-900: #211903; --color-sky-950: #130e02;
+  --color-slate-50: #f9f9f8; --color-slate-100: #f3f2f1; --color-slate-200: #e8e6e3; --color-slate-300: #d0ccc8; --color-slate-400: #aba39c; --color-slate-500: #8a8075; --color-slate-600: #696159; --color-slate-700: #4d4742; --color-slate-800: #34302d; --color-slate-900: #211f1c; --color-slate-950: #131210;
+  --radius-lg: 8px; --radius-xl: 12px; --radius-2xl: 14px; --radius-3xl: 18px;
+  --brand-cyan: #f29b5f; --brand-blue: #ed7521; --brand-indigo: #bd560f; --brand-violet: #92430c; --brand-deep: #6d3209; --brand-navy: #210f03;
+  --brand-gradient: linear-gradient(135deg, #f29b5f 0%, #bd560f 55%, #6d3209 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #f29b5f24 0%, #bd560f24 55%, #6d320924 100%);
+}
+html.dark[data-palette="arancio"] {
+  --t-bg: #1F1B16; --t-surface: #292524; --t-surface-2: #36302C; --t-text: #F8FAFC; --t-border: #44403C;
+  --t-accent: #F97316; --t-on-accent: #1F1B16; --t-accent-text: #FB923C; --t-shadow: 0 2px 8px rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+
+/* A bright fill (mustard, yellow, orange) takes dark text: the accent as a button, a chosen tab, a badge. */
+html:is([data-palette="cantiere"], [data-palette="giallo"], [data-palette="arancio"]) :is(.bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .brand-button, .brand-gradient) {
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+html[data-flat] :is(.bg-blue-500, .bg-blue-600, .bg-violet-600, .brand-button):hover:not(:disabled) { filter: brightness(0.94); }
+
+
+/* ================= Flat: what every simple theme does the same ================= */
+html[data-flat] body,
+html[data-flat] #root { background: var(--t-bg); color: var(--t-text); }
+html[data-flat] :is(.app-wallpaper, .app-wallpaper-night) { background: var(--t-bg) !important; }
+
+/* No glass, no metal rim: the pieces that were glass become solid panels with a thin border. */
+html[data-flat] :is(.glass, .glass-night, .glass-bubble, .nav-pill-active, main :is(.rounded-2xl, .rounded-3xl).bg-white)::before,
+html[data-flat] :is(.glass, .glass-night, .glass-bubble, .nav-pill-active, main :is(.rounded-2xl, .rounded-3xl).bg-white)::after {
+  display: none !important;
+}
+html[data-flat] :is(.glass, main :is(.rounded-2xl, .rounded-3xl).bg-white) {
+  background: var(--t-surface) !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: var(--t-shadow) !important;
+}
+/* The sign-in and the fingerprint gate are always a dark card with white text: a solid dark panel in every theme. */
+html[data-flat] .glass-night {
+  background: var(--color-slate-900) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+}
+html[data-flat] .glass-bubble {
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+}
+html[data-flat] .nav-pill-active {
+  background: color-mix(in srgb, var(--t-accent) 16%, var(--t-surface)) !important;
+  color: var(--t-accent-text) !important;
+  box-shadow: none !important;
+}
+/* The page you are on gets a bar in the accent colour, like the selected item of a map app's menu. */
+html[data-flat] .nav-pill-active::before {
+  display: block !important;
   content: "";
   position: absolute;
   left: 0;
   top: 22%;
   bottom: 22%;
   width: 4px;
+  padding: 0;
+  inset: auto;
   border-radius: 2px;
-  background: var(--accent-pop);
+  background: var(--t-accent) !important;
+  -webkit-mask: none;
+  mask: none;
 }
-html[data-palette="cantiere"] :focus-visible { outline-color: var(--accent-pop); }
-html[data-palette="cantiere"] ::selection { background: var(--accent-pop); color: #111; }
+html[data-flat] .app-sidebar {
+  background: var(--t-surface) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-right: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+}
+/* The dark panels that were drawn with a navy hex in the components take the theme's panel colour. */
+html.dark[data-flat] :is([class*="bg-[#111729]"], [class*="bg-[#0d1220]"], [class*="bg-[#0d1322]"], [class*="bg-[#0a0e1a]"], [class*="bg-[#070a14]"]) {
+  background-color: var(--t-surface);
+}
+html[data-flat] :is([class*="border-[#"]) { border-color: var(--t-border); }
+/* Titles that sat straight on the dark space (white) now sit on the theme's page. */
+html[data-flat]:not(.dark) main :is(h1, h2, h1 + p, header p:not(.glass)):not(:is(.glass, .glass-bubble, .nav-pill-active, [class*="bg-white"], [class*="bg-slate-"], .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [role="dialog"]) *) {
+  color: var(--t-text) !important;
+  text-shadow: none !important;
+}
+html[data-flat]:not(.dark) .on-wallpaper { color: var(--t-text) !important; }
+html[data-flat]:not(.dark) .login-sky,
+html[data-flat]:not(.dark) .login-sky * { color: var(--t-text) !important; text-shadow: none !important; }
+html[data-flat] :focus-visible { outline: 2px solid var(--t-accent-text); outline-offset: 2px; }
+html[data-flat] ::selection { background: var(--t-accent); color: var(--t-on-accent); }
 
-/* ---------- Bleu de France: night blue and royal blue (Bugatti-like) ---------- */
-html[data-palette="bleu"] {
-  --brand-cyan: #9db4ff;
-  --brand-blue: #2f5bea;
-  --brand-indigo: #2447c4;
-  --brand-violet: #1f3a9c;
-  --brand-deep: #1b317c;
-  --brand-navy: #060b1c;
-  --brand-gradient: linear-gradient(135deg, #9db4ff 0%, #2f5bea 45%, #1b317c 100%);
-  --brand-gradient-soft: linear-gradient(135deg, rgba(157, 180, 255, 0.14) 0%, rgba(47, 91, 234, 0.14) 45%, rgba(27, 49, 124, 0.14) 100%);
-
-  --color-blue-50: #eef3ff; --color-blue-100: #dde7ff; --color-blue-200: #c0d1ff; --color-blue-300: #9db4ff; --color-blue-400: #6e8ff5;
-  --color-blue-500: #4a70ee; --color-blue-600: #2f5bea; --color-blue-700: #2447c4; --color-blue-800: #1f3a9c; --color-blue-900: #1b317c; --color-blue-950: #121f4d;
-  --color-indigo-50: #eef1ff; --color-indigo-100: #dde2ff; --color-indigo-200: #c1caff; --color-indigo-300: #9eabff; --color-indigo-400: #7686f2;
-  --color-indigo-500: #5266e3; --color-indigo-600: #3b4fd1; --color-indigo-700: #2f3fb0; --color-indigo-800: #28358c; --color-indigo-900: #232d6e; --color-indigo-950: #141a43;
-  --color-violet-50: #eef1ff; --color-violet-100: #dde2ff; --color-violet-200: #c1caff; --color-violet-300: #9eabff; --color-violet-400: #7686f2;
-  --color-violet-500: #5266e3; --color-violet-600: #3b4fd1; --color-violet-700: #2f3fb0; --color-violet-800: #28358c; --color-violet-900: #232d6e; --color-violet-950: #141a43;
-  --color-purple-100: #dde2ff; --color-purple-500: #5266e3; --color-purple-600: #3b4fd1; --color-purple-700: #2f3fb0;
-  --color-sky-50: #eef6ff; --color-sky-100: #dbeaff; --color-sky-200: #bcd7ff; --color-sky-300: #8fbaff; --color-sky-400: #6199fa;
-  --color-sky-500: #3a7bef; --color-sky-600: #2562d6; --color-sky-700: #1e4fae; --color-sky-800: #1c438a; --color-sky-900: #1b3a70; --color-sky-950: #11234a;
-
-  --color-slate-50: #f4f6fb; --color-slate-100: #e8ecf6; --color-slate-200: #d3daea; --color-slate-300: #aab6d0; --color-slate-400: #7b8aaa;
-  --color-slate-500: #56668a; --color-slate-600: #3f4e70; --color-slate-700: #2f3b58; --color-slate-800: #1f2942; --color-slate-900: #121a30; --color-slate-950: #0a1020;
-}
-html[data-palette="bleu"] body { background: #e9edf8; }
-html.dark[data-palette="bleu"] body { background: #060b1c; }
-html[data-palette="bleu"] .app-wallpaper,
-html[data-palette="bleu"] .app-wallpaper-night {
-  background-color: #040818;
-  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #10286e 0%, #080f2c 45%, #040818 75%);
-}
-
-/* ---------- Alto contrasto: for reading in the sun. Darker text and sharper borders; pure black behind. ---------- */
-html[data-palette="contrasto"] {
-  --brand-cyan: #3b6df0;
-  --brand-blue: #1a3aa8;
-  --brand-indigo: #172f86;
-  --brand-violet: #14286f;
-  --brand-deep: #0f1d52;
-  --brand-navy: #000000;
-  --brand-gradient: linear-gradient(135deg, #3b6df0 0%, #1a3aa8 45%, #0f1d52 100%);
-  --brand-gradient-soft: linear-gradient(135deg, rgba(59, 109, 240, 0.14) 0%, rgba(26, 58, 168, 0.14) 45%, rgba(15, 29, 82, 0.14) 100%);
-
-  --color-blue-50: #eef2ff; --color-blue-100: #dbe3fd; --color-blue-200: #b7c6fa; --color-blue-300: #8da6f6; --color-blue-400: #5f84f0;
-  --color-blue-500: #2f5ee0; --color-blue-600: #1a3aa8; --color-blue-700: #152f88; --color-blue-800: #102568; --color-blue-900: #0b1a4a; --color-blue-950: #060f2c;
-  --color-indigo-50: #eef2ff; --color-indigo-100: #dbe3fd; --color-indigo-200: #b7c6fa; --color-indigo-300: #8da6f6; --color-indigo-400: #5f84f0;
-  --color-indigo-500: #2f5ee0; --color-indigo-600: #1a3aa8; --color-indigo-700: #152f88; --color-indigo-800: #102568; --color-indigo-900: #0b1a4a; --color-indigo-950: #060f2c;
-  --color-violet-50: #eef2ff; --color-violet-100: #dbe3fd; --color-violet-200: #b7c6fa; --color-violet-300: #8da6f6; --color-violet-400: #5f84f0;
-  --color-violet-500: #2f5ee0; --color-violet-600: #1a3aa8; --color-violet-700: #152f88; --color-violet-800: #102568; --color-violet-900: #0b1a4a; --color-violet-950: #060f2c;
-  --color-purple-100: #dbe3fd; --color-purple-500: #2f5ee0; --color-purple-600: #1a3aa8; --color-purple-700: #152f88;
-  --color-sky-50: #eef6ff; --color-sky-100: #d9ecff; --color-sky-200: #b3d8ff; --color-sky-300: #7dbaf8; --color-sky-400: #4a97ea;
-  --color-sky-500: #1f74d1; --color-sky-600: #1259a8; --color-sky-700: #0e467f; --color-sky-800: #0c3961; --color-sky-900: #0a2d4c; --color-sky-950: #051a2d;
-}
-/* Light mode: the greys that carry secondary text and borders move two steps darker (readable on white at 7:1 and more). */
-html[data-palette="contrasto"]:not(.dark) {
-  --color-slate-50: #f8fafc; --color-slate-100: #eef2f6; --color-slate-200: #b8c4d2; --color-slate-300: #8493a6; --color-slate-400: #566478;
-  --color-slate-500: #3f4e63; --color-slate-600: #2c3a4d; --color-slate-700: #1f2b3b; --color-slate-800: #131c29; --color-slate-900: #0a111b; --color-slate-950: #04080d;
-}
-/* Dark mode: the opposite, lighter text and brighter borders on black. */
-html.dark[data-palette="contrasto"] {
-  --color-slate-50: #ffffff; --color-slate-100: #f1f5f9; --color-slate-200: #dbe3ec; --color-slate-300: #c3cedb; --color-slate-400: #a7b5c6;
-  --color-slate-500: #8797ab; --color-slate-600: #5e6e83; --color-slate-700: #3a475a; --color-slate-800: #1f2937; --color-slate-900: #0d121a; --color-slate-950: #000000;
-  --color-blue-400: #8fadff; --color-violet-400: #8fadff; --color-indigo-400: #8fadff; --color-sky-400: #6cb2ff;
-}
-html[data-palette="contrasto"] body { background: #ffffff; }
-html.dark[data-palette="contrasto"] body { background: #000000; }
-html[data-palette="contrasto"] .app-wallpaper,
-html[data-palette="contrasto"] .app-wallpaper-night {
-  background-color: #000000;
-  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #0a1430 0%, #03060f 45%, #000000 75%);
-}
-html[data-palette="contrasto"] :focus-visible { outline: 3px solid #1a3aa8; outline-offset: 2px; }
-html.dark[data-palette="contrasto"] :focus-visible { outline-color: #8fadff; }
-
-/* The Earth behind the app takes each theme's tone (a filter on its canvas; the scene itself is not touched). */
-html[data-palette="cantiere"] .space-backdrop { filter: grayscale(0.9) sepia(0.35) brightness(0.85); }
-html[data-palette="bleu"] .space-backdrop { filter: hue-rotate(-14deg) saturate(1.25) brightness(0.8); }
-html[data-palette="contrasto"] .space-backdrop { filter: grayscale(1) brightness(0.5) contrast(1.15); }
-
-/*
- * Wallpapers other than the Earth (data-wallpaper on <html>): "tema" is the theme's own drawn background, "liso" one plain colour. The Earth
- * canvas is not even mounted then. Each theme sets its two in --wall-tema and --wall-liso; the first lines are OneTrack's own.
- */
-html {
-  --wall-tema:
-    radial-gradient(ellipse 60% 70% at 78% 8%, rgba(124, 58, 237, 0.38) 0%, transparent 60%),
-    radial-gradient(ellipse 55% 60% at 12% 92%, rgba(59, 130, 246, 0.32) 0%, transparent 60%), #070b1c;
-  --wall-liso: #070b1c;
-}
-html[data-palette="cantiere"] {
-  --wall-tema:
-    repeating-linear-gradient(135deg, rgba(255, 205, 17, 0.045) 0 2px, transparent 2px 26px),
-    radial-gradient(ellipse 60% 70% at 78% 10%, rgba(255, 205, 17, 0.14) 0%, transparent 60%), #151512;
-  --wall-liso: #151512;
-}
-html[data-palette="bleu"] {
-  --wall-tema:
-    radial-gradient(circle at 20% 30%, rgba(157, 180, 255, 0.16) 0 1px, transparent 1.5px) 0 0 / 46px 46px,
-    radial-gradient(ellipse 70% 80% at 70% 15%, rgba(47, 91, 234, 0.42) 0%, transparent 65%), #060b1c;
-  --wall-liso: #060b1c;
-}
-html[data-palette="contrasto"] {
-  --wall-tema: linear-gradient(160deg, #0b1230 0%, #000 55%);
-  --wall-liso: #000000;
-}
-html[data-wallpaper="tema"] .app-wallpaper,
-html[data-wallpaper="tema"] .app-wallpaper-night {
-  background: var(--wall-tema);
-}
-html[data-wallpaper="liso"] .app-wallpaper,
-html[data-wallpaper="liso"] .app-wallpaper-night {
-  background: var(--wall-liso);
-}
