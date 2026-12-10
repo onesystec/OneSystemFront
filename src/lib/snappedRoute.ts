@@ -4,13 +4,15 @@ import type { Position, Trip } from "./types";
 
 /** What GET /vehicles/:id/snapped-route answers: the route on the streets (a Google encoded polyline) and where each report sits on it. */
 export type SnappedRouteReply =
-  | { snapped: true; vertices: string; anchors: Array<[number, number]> }
+  | { snapped: true; vertices: string; anchors: Array<[number, number]>; estimated?: Array<[number, number]> }
   | { snapped: false; reason: string };
 
 export interface SnappedRoute {
   vertices: google.maps.LatLngLiteral[];
   /** [time of a report in ms, index of its vertex], ascending in both. */
   anchors: Array<[number, number]>;
+  /** Stretches that are a guess, [vertex where the reports stopped, vertex where they came back]: the vehicle went quiet and the line goes by road. */
+  estimated: Array<[number, number]>;
 }
 
 /** Google's encoded polyline format (precision 5). */
@@ -41,7 +43,7 @@ export function decodePolyline(text: string): google.maps.LatLngLiteral[] {
 export function toSnappedRoute(reply: SnappedRouteReply): SnappedRoute | null {
   if (!reply.snapped || reply.anchors.length < 2) return null;
   const vertices = decodePolyline(reply.vertices);
-  return vertices.length >= 2 ? { vertices, anchors: reply.anchors } : null;
+  return vertices.length >= 2 ? { vertices, anchors: reply.anchors, estimated: reply.estimated ?? [] } : null;
 }
 
 /** The vertex of the last report at or before `time` (the first one when none is). */
@@ -84,22 +86,28 @@ export function buildSnappedSegments(positions: Position[], limits: Limits, rout
   // The vertices after report a's up to report b's (none when they share one).
   const between = (a: number, b: number): google.maps.LatLngLiteral[] => (b > a ? route.vertices.slice(a + 1, b + 1) : []);
 
+  // A stretch between two reports is a guess when it takes in a whole silence of the vehicle.
+  const guessed = (a: number, b: number) => route.estimated.some(([from, to]) => a <= from && b >= to);
+
   const segments: RouteSegment[] = [];
   let currentViolation = isOver(positions[0]!.speed, limits, 0);
+  let currentGuess = false;
   let current: google.maps.LatLngLiteral[] = [route.vertices[at[0]!]!];
 
   for (let i = 1; i < positions.length; i++) {
     const prev = positions[i - 1]!;
     const curr = positions[i]!;
     const segmentIsViolation = isOver(prev.speed, limits, i - 1) || isOver(curr.speed, limits, i);
-    if (segmentIsViolation !== currentViolation) {
-      segments.push({ path: current, violation: currentViolation });
+    const segmentIsGuess = guessed(at[i - 1]!, at[i]!);
+    if (segmentIsViolation !== currentViolation || segmentIsGuess !== currentGuess) {
+      segments.push({ path: current, violation: currentViolation, ...(currentGuess ? { estimated: true } : {}) });
       current = [route.vertices[at[i - 1]!]!];
       currentViolation = segmentIsViolation;
+      currentGuess = segmentIsGuess;
     }
     current.push(...between(at[i - 1]!, at[i]!));
   }
-  segments.push({ path: current, violation: currentViolation });
+  segments.push({ path: current, violation: currentViolation, ...(currentGuess ? { estimated: true } : {}) });
   return segments;
 }
 
@@ -118,12 +126,14 @@ export function mergeSnapped(positions: Position[], ranges: Array<{ from: number
   if (!routes.some(Boolean)) return null;
   const vertices: google.maps.LatLngLiteral[] = [];
   const anchors: Array<[number, number]> = [];
+  const estimated: Array<[number, number]> = [];
   ranges.forEach((range, i) => {
     const route = routes[i];
     if (route) {
       const offset = vertices.length;
       vertices.push(...route.vertices);
       for (const [time, vertex] of route.anchors) anchors.push([time, offset + vertex]);
+      for (const [from, to] of route.estimated) estimated.push([offset + from, offset + to]);
       return;
     }
     for (const p of positions) {
@@ -134,5 +144,5 @@ export function mergeSnapped(positions: Position[], ranges: Array<{ from: number
     }
   });
   anchors.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return anchors.length >= 2 && vertices.length >= 2 ? { vertices, anchors } : null;
+  return anchors.length >= 2 && vertices.length >= 2 ? { vertices, anchors, estimated } : null;
 }

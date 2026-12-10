@@ -71,6 +71,8 @@ export function speedingSummary(positions: readonly Position[], limits: Limits):
 export interface RouteSegment {
   path: Array<{ lat: number; lng: number }>;
   violation: boolean;
+  /** A guess, not the vehicle's own reports (see SnappedRoute.estimated): drawn dashed. */
+  estimated?: boolean;
 }
 
 /**

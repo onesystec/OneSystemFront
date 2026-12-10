@@ -92,6 +92,18 @@ function NeonLine({ path, color }: { path: google.maps.LatLngLiteral[]; color: s
   );
 }
 
+/** A stretch that is a guess (the vehicle went quiet there, and the road between is the likely one): dashes instead of a solid line. */
+function GuessLine({ path, color }: { path: google.maps.LatLngLiteral[]; color: string }) {
+  return (
+    <Polyline
+      path={path}
+      clickable={false}
+      strokeOpacity={0}
+      icons={[{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, strokeColor: color, strokeWeight: 4, scale: 2 }, offset: "0", repeat: "14px" }]}
+    />
+  );
+}
+
 type Mode = "overview" | "drive";
 const MODE_KEY = "history-map-mode";
 const TOLLS_KEY = "history-map-tolls";
@@ -446,9 +458,13 @@ export function HistoryMapView({
           fitSignal={fitSignal}
         />
 
-        {segments.map((segment, i) => (
-          <NeonLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
-        ))}
+        {segments.map((segment, i) =>
+          segment.estimated ? (
+            <GuessLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
+          ) : (
+            <NeonLine key={i} path={segment.path} color={segment.violation ? "#ef4444" : "#3b82f6"} />
+          ),
+        )}
 
         {activePath.length > 1 && <NeonLine path={activePath} color="#a855f7" />}
         <TripFocus path={activePath} signal={tripSignal} />
