@@ -109,3 +109,30 @@ export function snappedTripPath(route: SnappedRoute, trip: Trip): google.maps.La
   const to = vertexAtOrBefore(route, new Date(trip.endedAt).getTime());
   return to > from ? route.vertices.slice(from, to + 1) : [];
 }
+
+/**
+ * The routes of several consecutive ranges (days, or one trip) as one. A range whose route is missing (the server could not give it) is
+ * drawn with the straight lines of its own reports, so the line never has a hole. Null when no range has a route: nothing to draw on the streets.
+ */
+export function mergeSnapped(positions: Position[], ranges: Array<{ from: number; to: number }>, routes: Array<SnappedRoute | null>): SnappedRoute | null {
+  if (!routes.some(Boolean)) return null;
+  const vertices: google.maps.LatLngLiteral[] = [];
+  const anchors: Array<[number, number]> = [];
+  ranges.forEach((range, i) => {
+    const route = routes[i];
+    if (route) {
+      const offset = vertices.length;
+      vertices.push(...route.vertices);
+      for (const [time, vertex] of route.anchors) anchors.push([time, offset + vertex]);
+      return;
+    }
+    for (const p of positions) {
+      const time = new Date(p.ts).getTime();
+      if (time < range.from || time > range.to) continue;
+      anchors.push([time, vertices.length]);
+      vertices.push({ lat: p.lat, lng: p.lng });
+    }
+  });
+  anchors.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return anchors.length >= 2 && vertices.length >= 2 ? { vertices, anchors } : null;
+}

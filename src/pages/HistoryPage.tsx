@@ -11,7 +11,8 @@ import { speedingSummary, type Limits } from "../lib/speedTimeline";
 import { useInAppFullscreen } from "../hooks/useInAppFullscreen";
 import { useHideHubBar } from "../components/SectionHub";
 import { useRoadSpeedLimits } from "../hooks/useRoadSpeedLimits";
-import { useSnappedRoute } from "../hooks/useSnappedRoute";
+import { useSnappedRoutes, type SnapRange } from "../hooks/useSnappedRoute";
+import { mergeSnapped } from "../lib/snappedRoute";
 import { useSpeedCameras } from "../hooks/useSpeedCameras";
 import { useTollPasses } from "../hooks/useTollPasses";
 import { useHeaderSlots, useRoomyBar } from "../components/layout/headerSlots";
@@ -139,16 +140,32 @@ function HistoryView({
   );
   const { history: tripHistory, loading: tripHistoryLoading } = usePositionHistory(selectedVehicleId, detail?.from ?? null, detail?.to ?? null);
   const shown = useMemo(() => (longPeriod ? tripHistory : slice ? history.slice(...slice) : history), [longPeriod, tripHistory, history, slice]);
-  // The route on the streets (Google's Roads API, paid past a monthly allowance): only for the route on this map and only here, in Storico. A
-  // phone's open trip and a long period's chosen trip are asked by their own moments; the rest is the whole period.
-  const snapRange = useMemo(() => {
-    if (longPeriod) return detail;
+  // The route on the streets (Google's Roads API, paid past a monthly allowance): only for the route on this map and only here, in Storico. It is
+  // asked a day at a time (a past day is paid for once, then kept), or by the moments of the trip a phone has open or a long period has chosen.
+  const snapRanges = useMemo<SnapRange[]>(() => {
+    if (longPeriod) return detail ? [{ from: detail.from, to: detail.to }] : [];
     if (slice && activeTrip) {
-      return { from: new Date(new Date(activeTrip.startedAt).getTime() - 1000), to: new Date(new Date(activeTrip.endedAt).getTime() + 1000) };
+      return [{ from: new Date(new Date(activeTrip.startedAt).getTime() - 1000), to: new Date(new Date(activeTrip.endedAt).getTime() + 1000) }];
     }
-    return { from, to };
-  }, [longPeriod, detail, slice, activeTrip, from, to]);
-  const snapped = useSnappedRoute(selectedVehicleId, snapRange?.from ?? null, snapRange?.to ?? null, shown.length >= 2 && !historyLoading && !tripHistoryLoading);
+    const days: SnapRange[] = [];
+    for (let day = fromDay; day <= toDay; day = addDays(day, 1)) {
+      const end = fleetEndOfDay(day);
+      days.push({ from: fleetStartOfDay(day), to: end.getTime() > Date.now() ? null : end });
+    }
+    return days;
+  }, [longPeriod, detail, slice, activeTrip, fromDay, toDay]);
+  const snappedRoutes = useSnappedRoutes(selectedVehicleId, snapRanges, shown.length >= 2 && !historyLoading && !tripHistoryLoading);
+  const snapped = useMemo(
+    () =>
+      snappedRoutes
+        ? mergeSnapped(
+            shown,
+            snapRanges.map((r) => ({ from: r.from.getTime(), to: r.to?.getTime() ?? Number.MAX_SAFE_INTEGER })),
+            snappedRoutes,
+          )
+        : null,
+    [snappedRoutes, snapRanges, shown],
+  );
   const {
     playing,
     togglePlay,
