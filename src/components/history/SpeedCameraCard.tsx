@@ -1,27 +1,11 @@
 import { Eye, MapPin, X } from "lucide-react";
 import { useAddress } from "../../hooks/useAddress";
 import { useLanguage } from "../../i18n";
-import type { SpeedCameraPass } from "../../lib/speedCameras";
+import { cameraPassStatus, speedAtPass, type SpeedCameraPass } from "../../lib/speedCameras";
 import { formatDateTime, formatTime } from "../../lib/time";
 import type { Position } from "../../lib/types";
 
-/** A report further than this from the moment of the pass says nothing about how fast the vehicle was going there. */
-const MAX_GAP_MS = 2 * 60_000;
-
-/** How fast the vehicle was going when it went past: the speed of the report nearest in time to the pass (null when none is close enough). */
-function speedAtPass(positions: Position[], ts: string): number | null {
-  const at = new Date(ts).getTime();
-  let best: Position | null = null;
-  let bestGap = Infinity;
-  for (const p of positions) {
-    const gap = Math.abs(new Date(p.ts).getTime() - at);
-    if (gap < bestGap) {
-      best = p;
-      bestGap = gap;
-    }
-  }
-  return best && bestGap <= MAX_GAP_MS ? Math.round(best.speed) : null;
-}
+const STATUS_BG = { over: "bg-red-600", ok: "bg-green-600", unknown: "bg-slate-500" } as const;
 
 /** What a speed camera pin opens: the limit it enforces (as the road sign shows it), how fast the vehicle went past it, when, and where. */
 export function SpeedCameraCard({
@@ -38,11 +22,12 @@ export function SpeedCameraCard({
   const limit = camera.maxspeed;
   const speed = speedAtPass(positions, camera.ts);
   const over = limit && speed !== null ? speed - limit : 0;
+  const status = cameraPassStatus(speed, limit);
 
   return (
     <div className="space-y-2 rounded-2xl bg-white p-3 text-slate-900 shadow-xl shadow-slate-900/20 dark:bg-[#111729] dark:text-white">
       <div className="flex items-start gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${STATUS_BG[status]}`}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -106,11 +91,13 @@ export function SpeedCameraCard({
                 </span>
               </p>
               <p
-                className={`text-[11px] font-semibold ${over > 0 ? "text-red-600 dark:text-red-400" : "text-slate-500 dark:text-slate-400"}`}
+                className={`text-[11px] font-semibold ${status === "over" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
               >
                 {over > 0
                   ? `+${over} km/h · ${t("incident.over", { pct: Math.round((100 * over) / limit!) })}`
-                  : t("history.speedCamPassed")}
+                  : status === "over"
+                    ? t("history.speedCamNear")
+                    : t("history.speedCamPassed")}
               </p>
             </div>
           )}

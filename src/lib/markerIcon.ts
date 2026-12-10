@@ -121,10 +121,14 @@ export function getTollIcon(kind: "entry" | "exit", toll: number, doubtful = fal
   return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
 }
 
-/** A fixed speed camera of a route as a small red 3D pin with a white box camera on its bracket (the limit it enforces is in its tooltip). */
-export function getSpeedCameraIcon(): google.maps.Icon | undefined {
+/**
+ * A fixed speed camera of a route as a small 3D pin with a white box camera on its bracket: red when the vehicle went past at or over the
+ * limit minus the margin, green when under it, grey when that is not known (see cameraPassStatus).
+ */
+export function getSpeedCameraIcon(status: "over" | "ok" | "unknown" = "over"): google.maps.Icon | undefined {
   if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;
-  const [light, base, shade] = ["#fca5a5", "#dc2626", "#7f1d1d"];
+  const [light, base, shade] =
+    status === "ok" ? ["#86efac", "#16a34a", "#14532d"] : status === "unknown" ? ["#cbd5e1", "#64748b", "#1e293b"] : ["#fca5a5", "#dc2626", "#7f1d1d"];
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="60" viewBox="0 0 48 60">' +
     `<defs><radialGradient id="b" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${base}"/><stop offset="1" stop-color="${shade}"/></radialGradient>` +

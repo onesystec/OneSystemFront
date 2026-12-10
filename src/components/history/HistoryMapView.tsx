@@ -21,7 +21,7 @@ import {
 } from "../../lib/driveCamera";
 import { animateCamera, fitBoundsKeepingView, MAP_ID, prefersThreeD, PRO_TILT } from "../../lib/mapConfig";
 import { getPlaybackIcon, getRouteEndIcon, getSpeedCameraIcon, getTollIcon } from "../../lib/markerIcon";
-import type { SpeedCameraPass } from "../../lib/speedCameras";
+import { cameraPassStatus, speedAtPass, type SpeedCameraPass } from "../../lib/speedCameras";
 import type { TollPass } from "../../lib/tolls";
 import { buildRouteSegments, isOver, type Limits } from "../../lib/speedTimeline";
 import type { Position, Trip } from "../../lib/types";
@@ -471,7 +471,7 @@ export function HistoryMapView({
           <Marker
             key={cam.id}
             position={{ lat: cam.lat, lng: cam.lng }}
-            icon={getSpeedCameraIcon()}
+            icon={getSpeedCameraIcon(cameraPassStatus(speedAtPass(positions, cam.ts), cam.maxspeed))}
             title={`${t("history.speedCam")}${cam.maxspeed ? ` · ${t("history.speedCamLimit", { limit: cam.maxspeed })}` : ""}${cam.name ? `: ${cam.name}` : ""}`}
             zIndex={6}
             onClick={() => {

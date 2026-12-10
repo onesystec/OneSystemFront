@@ -1232,6 +1232,7 @@ export const it: Record<MessageKey, string> = {
   "history.speedCamLimit": "limite {limit} km/h",
   "history.speedCamNoLimit": "Limite non noto",
   "history.speedCamPassed": "Passaggio sotto il limite",
+  "history.speedCamNear": "Passaggio vicino al limite",
   "history.speedCamCredit": "Solo quelle fisse note: dati © OpenStreetMap, non è un elenco completo",
   "history.speedSummary": "max {max} · media {avg}",
   "history.today": "Oggi",
