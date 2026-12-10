@@ -12,9 +12,6 @@ export interface SpeedCameraPass {
   name: string | null;
 }
 
-/** A pass counts as speeding from this far under the limit: a camera tolerates little, and the vehicle's report is only the nearest in time. */
-export const CAMERA_MARGIN_KMH = 5;
-
 /** A report further than this from the moment of the pass says nothing about how fast the vehicle was going there. */
 const MAX_GAP_MS = 2 * 60_000;
 
@@ -33,10 +30,10 @@ export function speedAtPass(positions: Position[], ts: string): number | null {
   return best && bestGap <= MAX_GAP_MS ? Math.round(best.speed) : null;
 }
 
-/** "over": at or above the limit minus the margin (red); "ok": below that (green); "unknown": the limit or the speed is not known (grey). */
+/** "over": above the limit (red); "ok": at or under it (green); "unknown": the limit or the speed is not known (grey). */
 export type CameraPassStatus = "over" | "ok" | "unknown";
 
 export function cameraPassStatus(speed: number | null, limit: number | null): CameraPassStatus {
   if (speed === null || !limit) return "unknown";
-  return speed >= limit - CAMERA_MARGIN_KMH ? "over" : "ok";
+  return speed > limit ? "over" : "ok";
 }

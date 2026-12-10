@@ -122,8 +122,8 @@ export function getTollIcon(kind: "entry" | "exit", toll: number, doubtful = fal
 }
 
 /**
- * A fixed speed camera of a route as a small 3D pin with a white box camera on its bracket: red when the vehicle went past at or over the
- * limit minus the margin, green when under it, grey when that is not known (see cameraPassStatus).
+ * A fixed speed camera of a route as a small 3D pin with a white box camera on its bracket: red when the vehicle went past above the
+ * limit, green when at or under it, grey when that is not known (see cameraPassStatus).
  */
 export function getSpeedCameraIcon(status: "over" | "ok" | "unknown" = "over"): google.maps.Icon | undefined {
   if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;
