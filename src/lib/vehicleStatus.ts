@@ -1,12 +1,12 @@
-import { LONG_SILENCE_MS, wasParkedWithEngineOff } from "./alerts";
+import { lastHeardAt } from "./alerts";
 import { AVL_ID, type OrgSettings, type Position } from "./types";
 
 /** What a vehicle is doing right now, as the list, its filters and the badges tell it. */
 export type VehicleStatus = "moving" | "stopped" | "offline";
 
-/** How long a tracker may stay quiet before it counts as "sin señal": the same limits the alerts use, so the word and the alert agree. */
+/** The silence limits of the settings. Only `movingSilentMs` still decides a status; the other is kept for callers that pass both. */
 export interface StatusThresholds {
-  /** A vehicle that was moving and went quiet (the urgent GPS alert). */
+  /** How old a report may be and still say "moving" (the limit of the urgent GPS alert). */
   movingSilentMs: number;
   /** A vehicle that was stopped and went quiet (the "dispositivo sin reportar" alert). */
   stoppedSilentMs: number;
@@ -21,11 +21,26 @@ export function thresholdsFromSettings(settings: OrgSettings | null): StatusThre
   };
 }
 
+/** The internal battery is flat below this (a Li-ion cell is empty at about 3.3 V). */
+export const BATTERY_EMPTY_MV = 3300;
+/** Under this the vehicle's own supply is not feeding the tracker (unplugged, or a dead vehicle battery); a vehicle's 12 V reads far above it. */
+const NO_EXTERNAL_POWER_MV = 6000;
+
+/** Whether the tracker's last report says it has no power left at all: no supply from the vehicle and a flat battery of its own. A tracker
+ * that reports nothing about its battery (the third-party ones) is never taken for dead. */
+export function hasNoBattery(position: Position | undefined): boolean {
+  if (!position) return false;
+  const internal = position.ioData[AVL_ID.BATTERY_VOLTAGE];
+  if (internal === undefined || internal === null || internal === "") return false;
+  const external = Number(position.ioData[AVL_ID.EXTERNAL_VOLTAGE] ?? 0) || 0;
+  return Number(internal) < BATTERY_EMPTY_MV && external < NO_EXTERNAL_POWER_MV;
+}
+
 /**
- * Moving, stopped ("Fermo") or no signal. A parked vehicle is not a dead tracker: many go to sleep with the engine off and
- * report rarely, so they stay "parado" for up to two days of silence (LONG_SILENCE_MS). "Sin señal" is what raises an alert: a
- * tracker that stopped reporting while the vehicle was in use, a stopped one that has been silent past the offline limit, or
- * any tracker silent for days.
+ * Moving, stopped ("Fermo") or no signal. "Sin señal" means one thing only: the tracker has no battery (see hasNoBattery). Anything
+ * else is the vehicle's own state: "moving" while it reports a speed in a recent report, "stopped" otherwise (also when the last report is
+ * old: a vehicle is not shown as moving on a report from hours ago). Quiet trackers (parked vehicles, a patchy network) are not "sin señal";
+ * the alerts say when a tracker has gone silent.
  */
 export function vehicleStatus(
   position: Position | undefined,
@@ -33,12 +48,11 @@ export function vehicleStatus(
   thresholds: StatusThresholds = DEFAULT_STATUS_THRESHOLDS,
   now: number = Date.now(),
 ): VehicleStatus {
-  if (!position) return "offline";
-  const seen = lastSeenAt ?? position.ts;
-  const silentFor = now - new Date(seen).getTime();
-  if (wasParkedWithEngineOff(position)) return silentFor > Math.max(LONG_SILENCE_MS, thresholds.stoppedSilentMs) ? "offline" : "stopped";
-  if (position.speed > 0) return silentFor > thresholds.movingSilentMs ? "offline" : "moving";
-  return silentFor > thresholds.stoppedSilentMs ? "offline" : "stopped";
+  if (!position) return "stopped";
+  if (hasNoBattery(position)) return "offline";
+  const heard = lastHeardAt(lastSeenAt, position);
+  const silentFor = heard ? now - new Date(heard).getTime() : Infinity;
+  return position.speed > 0 && silentFor <= thresholds.movingSilentMs ? "moving" : "stopped";
 }
 
 /** Whether the engine is on while stopped (an idling vehicle, the orange dot). */

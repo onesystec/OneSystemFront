@@ -27,6 +27,15 @@ export interface Alert {
   link?: string;
 }
 
+/** When the tracker last said anything: the later of the device's last contact and its latest position. The device list is loaded once while
+ * positions arrive live, so its `lastSeenAt` alone goes stale in a page left open and makes a vehicle that is reporting look silent. */
+export function lastHeardAt(lastSeenAt: string | null | undefined, position: Position | undefined): string | null {
+  const a = lastSeenAt ? new Date(lastSeenAt).getTime() : NaN;
+  const b = position ? new Date(position.ts).getTime() : NaN;
+  if (Number.isNaN(a) && Number.isNaN(b)) return null;
+  return new Date(Math.max(Number.isNaN(a) ? -Infinity : a, Number.isNaN(b) ? -Infinity : b)).toISOString();
+}
+
 export function isOffline(lastSeenAt: string | null, thresholdMs = 2 * 60 * 1000): boolean {
   if (!lastSeenAt) return true;
   return Date.now() - new Date(lastSeenAt).getTime() > thresholdMs;
@@ -110,11 +119,12 @@ export function computeAlerts(
     if (!device) continue;
     const position = positions[vehicle.id];
 
-    const silentMs = device.lastSeenAt ? now.getTime() - new Date(device.lastSeenAt).getTime() : 0;
+    const heardAt = lastHeardAt(device.lastSeenAt, position);
+    const silentMs = heardAt ? now.getTime() - new Date(heardAt).getTime() : 0;
     const silentForDays = silentMs > Math.max(LONG_SILENCE_MS, settings.alerts.deviceOfflineHours * 3_600_000);
     if (
       settings.alerts.deviceOfflineEnabled &&
-      isOffline(device.lastSeenAt, settings.alerts.deviceOfflineHours * 3_600_000) &&
+      isOffline(heardAt, settings.alerts.deviceOfflineHours * 3_600_000) &&
       (silentForDays || !wasParkedWithEngineOff(position))
     ) {
       alerts.push({
@@ -136,14 +146,14 @@ export function computeAlerts(
           message: t("alertMsg.gpsNoPower", { name: vehicle.name }),
         });
       }
-      if (isSilentWhileMoving(position, device.lastSeenAt, settings.alerts.gpsDisconnectSilenceMinutes * 60_000)) {
+      if (isSilentWhileMoving(position, heardAt, settings.alerts.gpsDisconnectSilenceMinutes * 60_000)) {
         alerts.push({
           vehicleId: vehicle.id,
           vehicleName: vehicle.name,
           type: "gps_silent",
           message: t("alertMsg.gpsSilent", {
             name: vehicle.name,
-            minutes: Math.round((Date.now() - new Date(device.lastSeenAt!).getTime()) / 60_000),
+            minutes: Math.round((Date.now() - new Date(heardAt!).getTime()) / 60_000),
           }),
         });
       }
