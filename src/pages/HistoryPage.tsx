@@ -260,7 +260,8 @@ function HistoryView({
   // The stations the route went through, and them grouped into tolls (an entry and its exit; the last one has no exit when the route ends on the motorway).
   // Tolls are a section of their own (Peajes): the server only answers clients that have it, and the others see no tolls row at all.
   const { currentUser } = useAuth();
-  const canSeeTolls = currentUser?.modules.includes("peajes" as never) ?? false;
+  // OneSystec's own people look at a client's vehicle: the server decides by the client that owns it (their own account may not have Peajes).
+  const canSeeTolls = (currentUser?.modules.includes("peajes" as never) || (currentUser?.isPlatform === true && !currentUser.viewingAs)) ?? false;
   const tollPasses = useTollPasses(selectedVehicleId, from, to, canSeeTolls);
   const openTripEvents = useMemo(() => (activeTrip ? tripEvents(activeTrip, activeIncidents.incidents, tollPasses) : []), [activeTrip, activeIncidents.incidents, tollPasses]);
   function selectTripEvent(event: TripEvent) {
@@ -670,7 +671,6 @@ const QUICK_PERIODS: Array<{ label: MessageKey; days: number; yesterday?: boolea
   { label: "history.last7", days: 7 },
   { label: "history.last30", days: 30 },
   { label: "history.last3m", days: 91 },
-  { label: "history.last6m", days: 182 },
 ];
 
 /** The second step: which days. A calendar, with the usual periods one tap away. */
@@ -692,6 +692,8 @@ function ChooseDates({
   const [end, setEnd] = useState<Day | null>(null);
   const last = end ?? start;
   const days = start && last ? daysBetween(start, last) : 0;
+  // The step has its own "Veicoli" button: the hub's bar above it would repeat it and push "Vedi percorso" down the screen.
+  useHideHubBar();
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -728,17 +730,7 @@ function ChooseDates({
         </div>
 
         <div className="rounded-3xl border border-white bg-white p-4 shadow-lg shadow-slate-200/50 sm:p-6 dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40">
-          <RangeCalendar
-            min={oldest}
-            max={today}
-            start={start}
-            end={end}
-            onChange={(a, b) => {
-              setStart(a);
-              setEnd(b);
-            }}
-          />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {start && last
                 ? t("history.daysCount", { range: dayLabel(start, last, locale), count: days })
@@ -753,6 +745,16 @@ function ChooseDates({
               {t("history.viewRoute")}
             </button>
           </div>
+          <RangeCalendar
+            min={oldest}
+            max={today}
+            start={start}
+            end={end}
+            onChange={(a, b) => {
+              setStart(a);
+              setEnd(b);
+            }}
+          />
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
           {t("history.kept")}

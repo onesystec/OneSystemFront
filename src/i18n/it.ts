@@ -1266,7 +1266,6 @@ export const it: Record<MessageKey, string> = {
   "history.last7": "Ultimi 7 giorni",
   "history.last30": "Ultimi 30 giorni",
   "history.last3m": "Ultimi 3 mesi",
-  "history.last6m": "Ultimi 6 mesi",
   "history.whichDays": "Quali giorni vuoi vedere?",
   "history.daysCount": "{range} · {count} giorni",
   "history.daysCount_one": "{range} · 1 giorno",

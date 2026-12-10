@@ -1267,7 +1267,6 @@ export const es = {
   "history.last7": "Últimos 7 días",
   "history.last30": "Últimos 30 días",
   "history.last3m": "Últimos 3 meses",
-  "history.last6m": "Últimos 6 meses",
   "history.whichDays": "¿Qué días quieres ver?",
   "history.daysCount": "{range} · {count} días",
   "history.daysCount_one": "{range} · 1 día",
