@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ColorScheme, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
 import { Box, Coins, Crosshair, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
@@ -310,7 +310,7 @@ export function HistoryMapView({
   speedLimit,
   incidents = [],
   tolls = [],
-  speedCameras = [],
+  speedCameras: allSpeedCameras = [],
   snapped = null,
   onIncidentSelect,
   onReplay,
@@ -334,6 +334,11 @@ export function HistoryMapView({
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
   /** The speed camera whose card is open (one card at a time: it shares the place with the incident's). */
   const [openCamera, setOpenCamera] = useState<SpeedCameraPass | null>(null);
+  // The map only pins the cameras whose pass is known (red or green): a grey one says nothing about the vehicle, so it is left out.
+  const speedCameras = useMemo(
+    () => allSpeedCameras.filter((cam) => cameraPassStatus(speedAtPass(positions, cam.ts), cam.maxspeed) !== "unknown"),
+    [allSpeedCameras, positions],
+  );
   /** The whole route is on screen as framed: the button that frames it has nothing to do until the map moves. */
   const [framed, setFramed] = useState(frame);
   // A trip chosen in the list takes the camera: stop following, in the same render that moves playback to it.
