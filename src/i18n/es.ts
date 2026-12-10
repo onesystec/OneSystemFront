@@ -72,6 +72,8 @@ export const es = {
   "map.zoomOut": "Alejar",
   "history.mapOverview": "Vista general",
   "history.mapDrive": "Conducción 3D",
+  "history.layerTolls": "Peajes",
+  "history.layerCameras": "Cámaras",
   "history.mapFullRoute": "Recorrido completo",
   "history.mapFollow": "Seguir el vehículo",
   "history.mapStart": "Salida",

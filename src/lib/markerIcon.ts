@@ -121,7 +121,7 @@ export function getTollIcon(kind: "entry" | "exit", toll: number, doubtful = fal
   return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
 }
 
-/** A fixed speed camera of a route as a small red 3D pin with a white camera (the limit it enforces is in its tooltip). */
+/** A fixed speed camera of a route as a small red 3D pin with a white box camera on its bracket (the limit it enforces is in its tooltip). */
 export function getSpeedCameraIcon(): google.maps.Icon | undefined {
   if (typeof google === "undefined" || !google.maps?.Size || !google.maps?.Point) return undefined;
   const [light, base, shade] = ["#fca5a5", "#dc2626", "#7f1d1d"];
@@ -133,8 +133,12 @@ export function getSpeedCameraIcon(): google.maps.Icon | undefined {
     `<path d="M18.5 37 L24 55 L29.5 37 Z" fill="${shade}"/>` +
     '<circle cx="24" cy="24" r="16" fill="url(#b)" stroke="#fff" stroke-width="2.6"/>' +
     '<ellipse cx="19.5" cy="15.5" rx="8" ry="4.5" fill="#fff" opacity="0.38"/>' +
-    '<path d="M15 20.5h4l1.5-2.5h7l1.5 2.5h4a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H15a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 15 20.5Z" fill="#fff"/>' +
-    `<circle cx="24" cy="26.5" r="3.6" fill="${base}"/>` +
+    // A box camera on its bracket (the roadside speed camera): body with its lens, the mount under it and the arm that holds it.
+    '<rect x="14.5" y="14" width="19" height="12" rx="2.2" fill="#fff"/>' +
+    `<circle cx="24" cy="19.8" r="3.7" fill="${base}"/>` +
+    '<circle cx="24" cy="19.8" r="1.5" fill="#fff"/>' +
+    '<rect x="20.6" y="26" width="6.8" height="3.2" fill="#fff"/>' +
+    '<path d="M24 29v5.2h6.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="square"/>' +
     "</svg>";
   return pinIcon(`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, 0.7);
 }

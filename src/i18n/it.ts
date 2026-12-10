@@ -71,6 +71,8 @@ export const it: Record<MessageKey, string> = {
   "map.zoomOut": "Allontana",
   "history.mapOverview": "Vista generale",
   "history.mapDrive": "Guida 3D",
+  "history.layerTolls": "Pedaggi",
+  "history.layerCameras": "Telecamere",
   "history.mapFullRoute": "Percorso completo",
   "history.mapFollow": "Segui il veicolo",
   "history.mapStart": "Partenza",

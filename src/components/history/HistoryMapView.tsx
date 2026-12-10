@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ColorScheme, Map, Marker, Polyline, RenderingType, useMap } from "@vis.gl/react-google-maps";
-import { Box, Crosshair, Map as MapIcon, Route } from "lucide-react";
+import { Box, Coins, Crosshair, Map as MapIcon, Route } from "lucide-react";
 import { MapResizeOnChange } from "../MapFullscreenControl";
 import { MapHud, MapVignette, unrotated, useMapOrientation } from "../map/MapHud";
 import { useTheme } from "../../context/ThemeContext";
@@ -90,6 +90,17 @@ function NeonLine({ path, color }: { path: google.maps.LatLngLiteral[]; color: s
 
 type Mode = "overview" | "drive";
 const MODE_KEY = "history-map-mode";
+const TOLLS_KEY = "history-map-tolls";
+const CAMERAS_KEY = "history-map-cameras";
+
+/** A layer of the map (tolls, speed cameras) is on unless the user turned it off here; the choice is remembered. */
+function readLayer(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== "off";
+  } catch {
+    return true;
+  }
+}
 /** Share of the remaining distance the 3D camera covers each frame: it glides between playback steps. */
 const EASE = 0.18;
 
@@ -275,6 +286,17 @@ function TripFocus({ path, signal }: { path: google.maps.LatLngLiteral[]; signal
   return null;
 }
 
+/** The speed camera of the pins (a box camera on its bracket), as a small line icon. */
+function CameraGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <rect x="4" y="3" width="16" height="10" rx="2" />
+      <circle cx="12" cy="8" r="2.2" />
+      <path d="M12 13v7h6" />
+    </svg>
+  );
+}
+
 /** A deliberately spare map: the route as a couple of colored segments plus a single
  * marker for the current playback position — no swarm of per-point pins. */
 export function HistoryMapView({
@@ -300,6 +322,8 @@ export function HistoryMapView({
   const [follow, setFollow] = useState(!frame);
   const [fitSignal, setFitSignal] = useState(frame ? 1 : 0);
   const [mode, setMode] = useState<Mode>(readMode);
+  const [showTolls, setShowTolls] = useState(() => readLayer(TOLLS_KEY));
+  const [showCameras, setShowCameras] = useState(() => readLayer(CAMERAS_KEY));
   const [, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
   const [openIncident, setOpenIncident] = useState<Incident | null>(null);
@@ -357,11 +381,23 @@ export function HistoryMapView({
       // not remembered, that is all
     }
   }
+  function toggleLayer(key: string, next: boolean, set: (on: boolean) => void) {
+    set(next);
+    try {
+      localStorage.setItem(key, next ? "on" : "off");
+    } catch {
+      // not remembered, that is all
+    }
+  }
   const actionClass =
     "glass-bubble pointer-events-auto flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-200 dark:hover:text-white";
   const viewClass = (active: boolean) =>
     `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
       active ? "bg-blue-600 text-white" : "text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+    }`;
+  const layerClass = (on: boolean) =>
+    `glass-bubble pointer-events-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+      on ? "text-blue-600 dark:text-blue-400" : "text-slate-400 line-through dark:text-slate-500"
     }`;
   const showFullRoute = mode === "overview" && !framed;
 
@@ -416,7 +452,7 @@ export function HistoryMapView({
           </>
         )}
 
-        {tolls.map((toll, i) => (
+        {showTolls && tolls.map((toll, i) => (
           <Marker
             key={`toll-${i}`}
             position={{ lat: toll.lat, lng: toll.lng }}
@@ -426,7 +462,7 @@ export function HistoryMapView({
           />
         ))}
 
-        {speedCameras.map((cam) => (
+        {showCameras && speedCameras.map((cam) => (
           <Marker
             key={cam.id}
             position={{ lat: cam.lat, lng: cam.lng }}
@@ -469,6 +505,35 @@ export function HistoryMapView({
             {t("history.mapDrive")}
           </button>
         </div>
+        {/* What is pinned on the route can be hidden: only the layers this route has are offered. */}
+        {(tolls.length > 0 || speedCameras.length > 0) && (
+          <div className="mt-2 flex gap-1.5">
+            {tolls.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={showTolls}
+                title={t("history.layerTolls")}
+                className={layerClass(showTolls)}
+                onClick={() => toggleLayer(TOLLS_KEY, !showTolls, setShowTolls)}
+              >
+                <Coins className="h-3.5 w-3.5" />
+                {t("history.layerTolls")}
+              </button>
+            )}
+            {speedCameras.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={showCameras}
+                title={t("history.layerCameras")}
+                className={layerClass(showCameras)}
+                onClick={() => toggleLayer(CAMERAS_KEY, !showCameras, setShowCameras)}
+              >
+                <CameraGlyph className="h-3.5 w-3.5" />
+                {t("history.layerCameras")}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {/* What a pin opens: a card of ours at the foot of the map (Google's own window cuts it short on a small map), above Google's logo. */}
       {openIncident && (
