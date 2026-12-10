@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Panel } from "../components/analytics/Panel";
-import { BellRing, Clock, Headset, ShieldCheck, UserRound } from "lucide-react";
+import { BellRing, Clock, Headset, Palette, ShieldCheck, UserRound } from "lucide-react";
 import { SectionHub, type HubView } from "../components/SectionHub";
 import { LogoUpload } from "../components/LogoUpload";
 import { AppUpdateCard } from "../components/AppUpdateCard";
+import { ThemeSettings } from "../components/ThemeSettings";
 import { SUPPORT_EMAIL } from "../components/layout/LoginCard";
 import { ConnectedApps } from "../components/security/ConnectedApps";
 import { SecurityPanel } from "../components/security/SecurityPanel";
@@ -256,6 +257,19 @@ export function SettingsPage() {
               {saveBar}
             </>
           )}
+        </div>
+      ),
+    },
+    {
+      key: "aspetto",
+      label: t("settings.appearance"),
+      description: t("settings.hubAppearanceDesc"),
+      icon: Palette,
+      content: (
+        <div className={`${view} max-w-5xl`}>
+          <Panel title={t("palette.title")}>
+            <ThemeSettings />
+          </Panel>
         </div>
       ),
     },
