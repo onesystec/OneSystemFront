@@ -10,6 +10,7 @@ import type { TollPassageRecord } from "./tolls";
 import type {
   AlertPreferences,
   ApiKey,
+  ApiKeyScope,
   CreatedApiKey,
   CurrentUser,
   Device,
@@ -586,8 +587,8 @@ export function listApiKeys(): Promise<ApiKey[]> {
 }
 
 /** `allowedArea` limits the key to one área; omit it for a key with access to the whole fleet. */
-export function createApiKey(name: string, allowedArea?: string | null): Promise<CreatedApiKey> {
-  return request("/api-keys", { method: "POST", body: JSON.stringify({ name, allowedArea: allowedArea ?? null }) });
+export function createApiKey(name: string, allowedArea: string | null | undefined, scopes: ApiKeyScope[]): Promise<CreatedApiKey> {
+  return request("/api-keys", { method: "POST", body: JSON.stringify({ name, allowedArea: allowedArea ?? null, scopes }) });
 }
 
 export function revokeApiKey(id: string): Promise<void> {

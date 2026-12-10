@@ -1,10 +1,10 @@
 import { Check, Copy, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../i18n";
+import { useLanguage, type MessageKey } from "../i18n";
 import { createApiKey, listApiKeys, revokeApiKey } from "../lib/api";
 import { useFleetGroups } from "../lib/useFleetGroups";
-import type { ApiKey, CreatedApiKey } from "../lib/types";
+import type { ApiKey, ApiKeyScope, CreatedApiKey } from "../lib/types";
 import { formatDateTime } from "../lib/time";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -28,6 +28,26 @@ function AccessBadge({ area }: { area: string | null }) {
   );
 }
 
+const SCOPES: Array<{ scope: ApiKeyScope; label: MessageKey; hint: MessageKey; needs: "peajes" | "historial" | null }> = [
+  { scope: "vehicles", label: "apikeys.scopeVehicles", hint: "apikeys.scopeVehiclesHint", needs: null },
+  { scope: "tolls", label: "apikeys.scopeTolls", hint: "apikeys.scopeTollsHint", needs: "peajes" },
+  { scope: "speed_cameras", label: "apikeys.scopeCameras", hint: "apikeys.scopeCamerasHint", needs: "historial" },
+];
+
+/** What a key may read, as small badges: the second thing to check before handing a key out. */
+function ScopeBadges({ scopes }: { scopes: ApiKeyScope[] }) {
+  const { t } = useLanguage();
+  return (
+    <div className="flex flex-wrap gap-1">
+      {SCOPES.filter((s) => scopes.includes(s.scope)).map((s) => (
+        <span key={s.scope} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+          {t(s.label)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function RevealedKeyCard({ apiKey, onDismiss }: { apiKey: CreatedApiKey; onDismiss: () => void }) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
@@ -46,6 +66,9 @@ function RevealedKeyCard({ apiKey, onDismiss }: { apiKey: CreatedApiKey; onDismi
       <p className="mb-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
         {t("apikeys.scopeOfKey")} <AccessBadge area={apiKey.allowedArea} />
       </p>
+      <div className="mb-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+        {t("apikeys.permissions")} <ScopeBadges scopes={apiKey.scopes} />
+      </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <code className="flex-1 overflow-x-auto rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-amber-500/20 dark:bg-[#0d1220] dark:text-slate-200">
           {apiKey.key}
@@ -78,6 +101,8 @@ export function ApiKeysPage() {
   const [name, setName] = useState("");
   // "" = access to the whole fleet. A user who is themselves limited to an área can only mint keys for it.
   const [area, setArea] = useState("");
+  // What the new key may read. Vehicles is what every key has always had; the other two are opt-in.
+  const [scopes, setScopes] = useState<ApiKeyScope[]>(["vehicles"]);
   const [submitting, setSubmitting] = useState(false);
   const [revealed, setRevealed] = useState<CreatedApiKey | null>(null);
 
@@ -94,7 +119,7 @@ export function ApiKeysPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const created = await createApiKey(name, currentUser?.allowedArea ?? (area || null));
+      const created = await createApiKey(name, currentUser?.allowedArea ?? (area || null), scopes);
       setRevealed(created);
       setName("");
       refetch();
@@ -130,7 +155,7 @@ export function ApiKeysPage() {
 
       <form
         onSubmit={handleCreate}
-        className="glow float-card mb-6 flex flex-col gap-3 rounded-2xl border border-white bg-white p-4 shadow-lg shadow-slate-200/50 sm:flex-row sm:items-end dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40"
+        className="glow float-card mb-6 flex flex-col gap-3 rounded-2xl border border-white bg-white p-4 shadow-lg shadow-slate-200/50 sm:flex-row sm:flex-wrap sm:items-end dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40"
       >
         <div className="flex-1">
           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{t("apikeys.name")}</label>
@@ -158,9 +183,32 @@ export function ApiKeysPage() {
             ))}
           </select>
         </div>
+        <fieldset className="w-full">
+          <legend className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{t("apikeys.permissions")}</legend>
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+            {SCOPES.map((s) => {
+              const available = !s.needs || (currentUser?.modules ?? []).includes(s.needs as never);
+              return (
+                <label key={s.scope} className={`flex items-start gap-2 text-sm ${available ? "" : "opacity-50"}`}>
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                    checked={available && scopes.includes(s.scope)}
+                    disabled={!available}
+                    onChange={(e) => setScopes((prev) => (e.target.checked ? [...prev, s.scope] : prev.filter((x) => x !== s.scope)))}
+                  />
+                  <span>
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{t(s.label)}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{t(s.hint)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || scopes.length === 0}
           className="brand-button flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
@@ -176,11 +224,12 @@ export function ApiKeysPage() {
 
       {!loading && keys.length > 0 && (
         <div className="float-card overflow-x-auto rounded-2xl border border-white bg-white shadow-lg shadow-slate-200/50 dark:border-white/10 dark:bg-[#111729] dark:shadow-black/40">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-violet-100 bg-violet-50/60 text-xs text-slate-500 uppercase dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-2 font-medium">{t("apikeys.name")}</th>
                 <th className="px-4 py-2 font-medium">{t("apikeys.access")}</th>
+                <th className="px-4 py-2 font-medium">{t("apikeys.permissions")}</th>
                 <th className="px-4 py-2 font-medium">{t("apikeys.colKey")}</th>
                 <th className="px-4 py-2 font-medium">{t("apikeys.colLastUsed")}</th>
                 <th className="px-4 py-2 font-medium">{t("apikeys.colStatus")}</th>
@@ -193,6 +242,9 @@ export function ApiKeysPage() {
                   <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{key.name}</td>
                   <td className="px-4 py-3">
                     <AccessBadge area={key.allowedArea} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <ScopeBadges scopes={key.scopes} />
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">
                     {key.keyPrefix}…

@@ -189,12 +189,16 @@ export interface DeviceEvent {
   payload: IoData;
 }
 
+/** What an API key may read: the vehicles, the toll stations' locations, the speed cameras' locations. */
+export type ApiKeyScope = "vehicles" | "tolls" | "speed_cameras";
+
 export interface ApiKey {
   id: string;
   orgId: string;
   name: string;
   /** null = full access to the whole fleet; otherwise the key only sees that área. */
   allowedArea: string | null;
+  scopes: ApiKeyScope[];
   keyPrefix: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
