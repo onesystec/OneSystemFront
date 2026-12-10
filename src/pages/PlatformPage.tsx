@@ -299,24 +299,25 @@ export function PlatformPage() {
               <ul className="divide-y divide-slate-200 dark:divide-white/10">
                 {orgs.map((org) => (
                   <li key={org.id}>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
                     <button
                       type="button"
                       onClick={() => void toggle(org.id)}
-                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 py-3 text-left"
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 text-left sm:gap-x-4"
                     >
                       {openId === org.id ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                       <Building2 className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
                       <span className="min-w-0 flex-1 truncate font-medium text-slate-900 dark:text-white">
                         {org.name}
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                      <span className="basis-full pl-7 text-xs text-slate-500 sm:basis-auto sm:pl-0 dark:text-slate-400">
                         {t("platform.orgSummary", { users: org.users, vehicles: org.vehicles, devices: org.devices })}
                       </span>
-                      <span className="w-40 text-right text-xs text-slate-500 dark:text-slate-400">
+                      <span className="basis-full pl-7 text-xs text-slate-500 sm:w-40 sm:basis-auto sm:pl-0 sm:text-right dark:text-slate-400">
                         {org.lastDeviceSeenAt ? t("platform.lastData", { when: dateTimeFormat.format(new Date(org.lastDeviceSeenAt)) }) : t("platform.noData")}
                       </span>
                     </button>
+                    <div className="flex flex-wrap items-center gap-2 pb-3 pl-7 sm:flex-nowrap sm:pb-0 sm:pl-0">
                     <label className="flex shrink-0 cursor-pointer items-center gap-2" title={t("platform.tollsHint")}>
                       <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{t("platform.tolls")}</span>
                       <button
@@ -351,9 +352,10 @@ export function PlatformPage() {
                       {openingId === org.id ? t("platform.opening") : t("platform.viewMap")}
                     </button>
                     </div>
+                    </div>
 
                     {openId === org.id && (
-                      <div className="mb-3 ml-8 space-y-3 rounded-2xl bg-slate-50 p-3 text-sm dark:bg-white/5">
+                      <div className="mb-3 space-y-3 rounded-2xl bg-slate-50 p-3 text-sm sm:ml-8 dark:bg-white/5">
                         {!detail ? (
                           <p className="text-slate-500 dark:text-slate-400">{t("common.loading")}</p>
                         ) : (
