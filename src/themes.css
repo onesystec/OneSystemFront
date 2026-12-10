@@ -1,0 +1,167 @@
+/*
+ * Colour themes. A person picks one in the header (ThemeContext sets data-palette on <html>; OneTrack's own look has no attribute).
+ * A theme only re-colours the app itself: Tailwind's colour ramps are CSS variables, so remapping the ramps the app's chrome uses (blue,
+ * sky, violet and indigo for accents; slate for panels, text and borders) re-themes every screen without touching one component. What the
+ * map says with colour (speed limits, tolls, cameras, vehicle states) is drawn from fixed hex values in code and never changes.
+ * Each theme works in both modes; the dark ones add their own values under html.dark.
+ */
+
+/* ---------- Cantiere: steel grey with yellow touches (Caterpillar-like), warm greys ---------- */
+html[data-palette="cantiere"] {
+  --accent-pop: #ffcd11;
+  --brand-cyan: #8b939a;
+  --brand-blue: #4b5258;
+  --brand-indigo: #3f464d;
+  --brand-violet: #3a4046;
+  --brand-deep: #262b30;
+  --brand-navy: #1b1f23;
+  --brand-gradient: linear-gradient(135deg, #7f878f 0%, #4b5258 45%, #262b30 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(127, 135, 143, 0.14) 0%, rgba(75, 82, 88, 0.14) 45%, rgba(38, 43, 48, 0.14) 100%);
+
+  --color-blue-50: #f4f5f6; --color-blue-100: #e6e8ea; --color-blue-200: #cdd1d5; --color-blue-300: #a9afb5; --color-blue-400: #8b939a;
+  --color-blue-500: #5b636b; --color-blue-600: #3f464d; --color-blue-700: #32383e; --color-blue-800: #262b30; --color-blue-900: #1b1f23; --color-blue-950: #101316;
+  --color-indigo-50: #f4f5f6; --color-indigo-100: #e6e8ea; --color-indigo-200: #cdd1d5; --color-indigo-300: #a9afb5; --color-indigo-400: #8b939a;
+  --color-indigo-500: #5b636b; --color-indigo-600: #3f464d; --color-indigo-700: #32383e; --color-indigo-800: #262b30; --color-indigo-900: #1b1f23; --color-indigo-950: #101316;
+  --color-violet-50: #f6f5f2; --color-violet-100: #eceae4; --color-violet-200: #d6d3c9; --color-violet-300: #b5b1a3; --color-violet-400: #938e7f;
+  --color-violet-500: #6d695d; --color-violet-600: #4d4a41; --color-violet-700: #3b3932; --color-violet-800: #2a2924; --color-violet-900: #1c1b18; --color-violet-950: #100f0d;
+  --color-purple-100: #eceae4; --color-purple-500: #6d695d; --color-purple-600: #4d4a41; --color-purple-700: #3b3932;
+  --color-sky-50: #f3f6f8; --color-sky-100: #e4eaee; --color-sky-200: #ccd6dd; --color-sky-300: #a8b8c3; --color-sky-400: #8499a8;
+  --color-sky-500: #627889; --color-sky-600: #4a5d6c; --color-sky-700: #3a4954; --color-sky-800: #2b363e; --color-sky-900: #1e262b; --color-sky-950: #11161a;
+
+  --color-slate-50: #faf9f6; --color-slate-100: #f3f1ea; --color-slate-200: #e5e2d8; --color-slate-300: #cdc9bb; --color-slate-400: #a29d8e;
+  --color-slate-500: #7a766a; --color-slate-600: #5b5850; --color-slate-700: #44423c; --color-slate-800: #2d2c28; --color-slate-900: #1c1b19; --color-slate-950: #0f0f0e;
+}
+html[data-palette="cantiere"] body { background: #ece9df; }
+html.dark[data-palette="cantiere"] body { background: #0a0a09; }
+html[data-palette="cantiere"] .app-wallpaper,
+html[data-palette="cantiere"] .app-wallpaper-night {
+  background-color: #0b0b0a;
+  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #2a2a25 0%, #14140f 45%, #0b0b0a 75%);
+}
+/* The yellow: where the eye should land (the page you are on, focus, selected text), never as text on a light panel. */
+html[data-palette="cantiere"] .nav-pill-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent-pop);
+}
+html[data-palette="cantiere"] :focus-visible { outline-color: var(--accent-pop); }
+html[data-palette="cantiere"] ::selection { background: var(--accent-pop); color: #111; }
+
+/* ---------- Bleu de France: night blue and royal blue (Bugatti-like) ---------- */
+html[data-palette="bleu"] {
+  --brand-cyan: #9db4ff;
+  --brand-blue: #2f5bea;
+  --brand-indigo: #2447c4;
+  --brand-violet: #1f3a9c;
+  --brand-deep: #1b317c;
+  --brand-navy: #060b1c;
+  --brand-gradient: linear-gradient(135deg, #9db4ff 0%, #2f5bea 45%, #1b317c 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(157, 180, 255, 0.14) 0%, rgba(47, 91, 234, 0.14) 45%, rgba(27, 49, 124, 0.14) 100%);
+
+  --color-blue-50: #eef3ff; --color-blue-100: #dde7ff; --color-blue-200: #c0d1ff; --color-blue-300: #9db4ff; --color-blue-400: #6e8ff5;
+  --color-blue-500: #4a70ee; --color-blue-600: #2f5bea; --color-blue-700: #2447c4; --color-blue-800: #1f3a9c; --color-blue-900: #1b317c; --color-blue-950: #121f4d;
+  --color-indigo-50: #eef1ff; --color-indigo-100: #dde2ff; --color-indigo-200: #c1caff; --color-indigo-300: #9eabff; --color-indigo-400: #7686f2;
+  --color-indigo-500: #5266e3; --color-indigo-600: #3b4fd1; --color-indigo-700: #2f3fb0; --color-indigo-800: #28358c; --color-indigo-900: #232d6e; --color-indigo-950: #141a43;
+  --color-violet-50: #eef1ff; --color-violet-100: #dde2ff; --color-violet-200: #c1caff; --color-violet-300: #9eabff; --color-violet-400: #7686f2;
+  --color-violet-500: #5266e3; --color-violet-600: #3b4fd1; --color-violet-700: #2f3fb0; --color-violet-800: #28358c; --color-violet-900: #232d6e; --color-violet-950: #141a43;
+  --color-purple-100: #dde2ff; --color-purple-500: #5266e3; --color-purple-600: #3b4fd1; --color-purple-700: #2f3fb0;
+  --color-sky-50: #eef6ff; --color-sky-100: #dbeaff; --color-sky-200: #bcd7ff; --color-sky-300: #8fbaff; --color-sky-400: #6199fa;
+  --color-sky-500: #3a7bef; --color-sky-600: #2562d6; --color-sky-700: #1e4fae; --color-sky-800: #1c438a; --color-sky-900: #1b3a70; --color-sky-950: #11234a;
+
+  --color-slate-50: #f4f6fb; --color-slate-100: #e8ecf6; --color-slate-200: #d3daea; --color-slate-300: #aab6d0; --color-slate-400: #7b8aaa;
+  --color-slate-500: #56668a; --color-slate-600: #3f4e70; --color-slate-700: #2f3b58; --color-slate-800: #1f2942; --color-slate-900: #121a30; --color-slate-950: #0a1020;
+}
+html[data-palette="bleu"] body { background: #e9edf8; }
+html.dark[data-palette="bleu"] body { background: #060b1c; }
+html[data-palette="bleu"] .app-wallpaper,
+html[data-palette="bleu"] .app-wallpaper-night {
+  background-color: #040818;
+  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #10286e 0%, #080f2c 45%, #040818 75%);
+}
+
+/* ---------- Alto contrasto: for reading in the sun. Darker text and sharper borders; pure black behind. ---------- */
+html[data-palette="contrasto"] {
+  --brand-cyan: #3b6df0;
+  --brand-blue: #1a3aa8;
+  --brand-indigo: #172f86;
+  --brand-violet: #14286f;
+  --brand-deep: #0f1d52;
+  --brand-navy: #000000;
+  --brand-gradient: linear-gradient(135deg, #3b6df0 0%, #1a3aa8 45%, #0f1d52 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(59, 109, 240, 0.14) 0%, rgba(26, 58, 168, 0.14) 45%, rgba(15, 29, 82, 0.14) 100%);
+
+  --color-blue-50: #eef2ff; --color-blue-100: #dbe3fd; --color-blue-200: #b7c6fa; --color-blue-300: #8da6f6; --color-blue-400: #5f84f0;
+  --color-blue-500: #2f5ee0; --color-blue-600: #1a3aa8; --color-blue-700: #152f88; --color-blue-800: #102568; --color-blue-900: #0b1a4a; --color-blue-950: #060f2c;
+  --color-indigo-50: #eef2ff; --color-indigo-100: #dbe3fd; --color-indigo-200: #b7c6fa; --color-indigo-300: #8da6f6; --color-indigo-400: #5f84f0;
+  --color-indigo-500: #2f5ee0; --color-indigo-600: #1a3aa8; --color-indigo-700: #152f88; --color-indigo-800: #102568; --color-indigo-900: #0b1a4a; --color-indigo-950: #060f2c;
+  --color-violet-50: #eef2ff; --color-violet-100: #dbe3fd; --color-violet-200: #b7c6fa; --color-violet-300: #8da6f6; --color-violet-400: #5f84f0;
+  --color-violet-500: #2f5ee0; --color-violet-600: #1a3aa8; --color-violet-700: #152f88; --color-violet-800: #102568; --color-violet-900: #0b1a4a; --color-violet-950: #060f2c;
+  --color-purple-100: #dbe3fd; --color-purple-500: #2f5ee0; --color-purple-600: #1a3aa8; --color-purple-700: #152f88;
+  --color-sky-50: #eef6ff; --color-sky-100: #d9ecff; --color-sky-200: #b3d8ff; --color-sky-300: #7dbaf8; --color-sky-400: #4a97ea;
+  --color-sky-500: #1f74d1; --color-sky-600: #1259a8; --color-sky-700: #0e467f; --color-sky-800: #0c3961; --color-sky-900: #0a2d4c; --color-sky-950: #051a2d;
+}
+/* Light mode: the greys that carry secondary text and borders move two steps darker (readable on white at 7:1 and more). */
+html[data-palette="contrasto"]:not(.dark) {
+  --color-slate-50: #f8fafc; --color-slate-100: #eef2f6; --color-slate-200: #b8c4d2; --color-slate-300: #8493a6; --color-slate-400: #566478;
+  --color-slate-500: #3f4e63; --color-slate-600: #2c3a4d; --color-slate-700: #1f2b3b; --color-slate-800: #131c29; --color-slate-900: #0a111b; --color-slate-950: #04080d;
+}
+/* Dark mode: the opposite, lighter text and brighter borders on black. */
+html.dark[data-palette="contrasto"] {
+  --color-slate-50: #ffffff; --color-slate-100: #f1f5f9; --color-slate-200: #dbe3ec; --color-slate-300: #c3cedb; --color-slate-400: #a7b5c6;
+  --color-slate-500: #8797ab; --color-slate-600: #5e6e83; --color-slate-700: #3a475a; --color-slate-800: #1f2937; --color-slate-900: #0d121a; --color-slate-950: #000000;
+  --color-blue-400: #8fadff; --color-violet-400: #8fadff; --color-indigo-400: #8fadff; --color-sky-400: #6cb2ff;
+}
+html[data-palette="contrasto"] body { background: #ffffff; }
+html.dark[data-palette="contrasto"] body { background: #000000; }
+html[data-palette="contrasto"] .app-wallpaper,
+html[data-palette="contrasto"] .app-wallpaper-night {
+  background-color: #000000;
+  background-image: radial-gradient(ellipse 50% 65% at 66% 50%, #0a1430 0%, #03060f 45%, #000000 75%);
+}
+html[data-palette="contrasto"] :focus-visible { outline: 3px solid #1a3aa8; outline-offset: 2px; }
+html.dark[data-palette="contrasto"] :focus-visible { outline-color: #8fadff; }
+
+/* The Earth behind the app takes each theme's tone (a filter on its canvas; the scene itself is not touched). */
+html[data-palette="cantiere"] .space-backdrop { filter: grayscale(0.9) sepia(0.35) brightness(0.85); }
+html[data-palette="bleu"] .space-backdrop { filter: hue-rotate(-14deg) saturate(1.25) brightness(0.8); }
+html[data-palette="contrasto"] .space-backdrop { filter: grayscale(1) brightness(0.5) contrast(1.15); }
+
+/*
+ * Wallpapers other than the Earth (data-wallpaper on <html>): "tema" is the theme's own drawn background, "liso" one plain colour. The Earth
+ * canvas is not even mounted then. Each theme sets its two in --wall-tema and --wall-liso; the first lines are OneTrack's own.
+ */
+html {
+  --wall-tema:
+    radial-gradient(ellipse 60% 70% at 78% 8%, rgba(124, 58, 237, 0.38) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 60% at 12% 92%, rgba(59, 130, 246, 0.32) 0%, transparent 60%), #070b1c;
+  --wall-liso: #070b1c;
+}
+html[data-palette="cantiere"] {
+  --wall-tema:
+    repeating-linear-gradient(135deg, rgba(255, 205, 17, 0.045) 0 2px, transparent 2px 26px),
+    radial-gradient(ellipse 60% 70% at 78% 10%, rgba(255, 205, 17, 0.14) 0%, transparent 60%), #151512;
+  --wall-liso: #151512;
+}
+html[data-palette="bleu"] {
+  --wall-tema:
+    radial-gradient(circle at 20% 30%, rgba(157, 180, 255, 0.16) 0 1px, transparent 1.5px) 0 0 / 46px 46px,
+    radial-gradient(ellipse 70% 80% at 70% 15%, rgba(47, 91, 234, 0.42) 0%, transparent 65%), #060b1c;
+  --wall-liso: #060b1c;
+}
+html[data-palette="contrasto"] {
+  --wall-tema: linear-gradient(160deg, #0b1230 0%, #000 55%);
+  --wall-liso: #000000;
+}
+html[data-wallpaper="tema"] .app-wallpaper,
+html[data-wallpaper="tema"] .app-wallpaper-night {
+  background: var(--wall-tema);
+}
+html[data-wallpaper="liso"] .app-wallpaper,
+html[data-wallpaper="liso"] .app-wallpaper-night {
+  background: var(--wall-liso);
+}

@@ -15,6 +15,7 @@ import { useT } from "../../i18n";
 import { useFleet } from "../../context/FleetContext";
 import { allowedNav, canOpen, NAV_GROUP_LABEL, navItemForPath } from "../../lib/oneTrackNav";
 import { AlertsPanel } from "../AlertsPanel";
+import { PalettePicker } from "./PalettePicker";
 import { OneSystecMark } from "../OneSystecMark";
 import { SpaceBackdrop } from "./SpaceBackdrop";
 import { HeaderSlotsContext } from "./headerSlots";
@@ -242,6 +243,7 @@ export function AppLayout() {
             >
               {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
+            <PalettePicker buttonClassName={roundButton} />
             <AlertsPanel />
             <span className="hidden h-7 w-px bg-slate-300/70 sm:block dark:bg-white/10" />
             {/* Who is signed in: initials in a ring and the name (the email on hover), on a glass pill so they read over the space. */}

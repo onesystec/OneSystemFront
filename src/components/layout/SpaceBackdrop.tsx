@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTheme } from "../../context/ThemeContext";
 
 /**
  * The app's living backdrop. In the dark theme: deep space with drifting, twinkling stars, the Earth turning slowly (the day side in muted blues,
@@ -545,6 +546,9 @@ function loadTexture(gl: WebGLRenderingContext, unit: number, urls: string[], on
 
 export function SpaceBackdrop({ layout = "app", theme = "dark" }: { layout?: BackdropLayout; theme?: "light" | "dark" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Only with the Earth as wallpaper is the scene drawn; with another one the canvas is not there and the GPU stays free (the CSS wallpaper shows).
+  const { wallpaper } = useTheme();
+  const earth = wallpaper === "tierra";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -745,7 +749,8 @@ export function SpaceBackdrop({ layout = "app", theme = "dark" }: { layout?: Bac
       for (const buffer of [quad, mesh, corners]) gl.deleteBuffer(buffer);
       for (const texture of textures) gl.deleteTexture(texture);
     };
-  }, [layout, theme]);
+  }, [layout, theme, earth]);
 
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-0 transition-opacity duration-700" />;
+  if (!earth) return null;
+  return <canvas ref={canvasRef} aria-hidden className="space-backdrop pointer-events-none absolute inset-0 z-0 h-full w-full opacity-0 transition-opacity duration-700" />;
 }

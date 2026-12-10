@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes.css";
 
 /* Class-based dark mode (a saved preference, not the OS setting) — see ThemeContext.tsx,
    which toggles the "dark" class on <html>. */
